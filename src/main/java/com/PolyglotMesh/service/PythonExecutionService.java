@@ -1,5 +1,6 @@
 package com.PolyglotMesh.service;
 
+import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.graalvm.polyglot.Context;
 import org.graalvm.polyglot.Engine;
@@ -23,6 +24,21 @@ public class PythonExecutionService {
      * complete Python runtime for every request.
      */
     private final Engine engine = Engine.newBuilder().build();
+
+    @PostConstruct
+    public void warmUpPython() {
+        try (Context context = Context.newBuilder("python")
+                .engine(engine)
+                .allowHostAccess(org.graalvm.polyglot.HostAccess.NONE)
+                .allowHostClassLookup(className -> false)
+                .allowIO(false)
+                .allowNativeAccess(false)
+                .allowCreateThread(false)
+                .build()) {
+
+            context.eval("python", "1 + 1");
+        }
+    }
 
     public String executePython(String code) {
 
