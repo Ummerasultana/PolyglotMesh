@@ -1,6 +1,13 @@
 import Editor from "@monaco-editor/react";
 
-function CodeEditor({ language, code, setCode }) {
+function CodeEditor({
+  language,
+  code,
+  setCode,
+  fontSize = 14,
+  wordWrap = "on",
+  minimap = false
+}) {
   return (
     <div className="editor-box">
       <Editor
@@ -10,10 +17,14 @@ function CodeEditor({ language, code, setCode }) {
         value={code}
         onChange={(value) => setCode(value || "")}
         options={{
-          minimap: { enabled: false },
-          fontSize: 14,
+          minimap: { enabled: minimap },
+          fontSize: fontSize,
           automaticLayout: true,
-          wordWrap: "on"
+          wordWrap: wordWrap,
+          scrollBeyondLastLine: false,
+          tabSize: 4,
+          formatOnPaste: true,
+          formatOnType: true
         }}
       />
     </div>

@@ -82,7 +82,7 @@ body {
   box-shadow: 0 4px 20px #0000000d;
 }
 
-/* Welcome */
+/* Welcome Section */
 .welcome-section {
   display: flex;
   justify-content: space-between;
@@ -143,7 +143,8 @@ button:hover {
   transform: translateY(-1px);
 }
 
-button:focus-visible {
+button:focus-visible,
+select:focus-visible {
   outline: 2px solid #315d91;
   outline-offset: 2px;
 }
@@ -180,7 +181,7 @@ button:focus-visible {
   color: white;
 }
 
-/* Editor and Output */
+/* Editor and Output Sections */
 .editor-section,
 .output-section {
   margin-top: 22px;
@@ -215,14 +216,53 @@ button:focus-visible {
   font-weight: bold;
 }
 
-/* Editor */
+/* Editor Settings */
+.editor-settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+  align-items: center;
+  padding: 14px;
+  margin-bottom: 12px;
+  background: #f3f6fa;
+  border: 1px solid #e5ebf2;
+  border-radius: 8px;
+}
+
+.setting-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.setting-item label {
+  font-size: 12px;
+  font-weight: bold;
+  color: #40536a;
+}
+
+.setting-item select {
+  padding: 7px 10px;
+  border: 1px solid #d5deea;
+  border-radius: 5px;
+  background: white;
+  color: #24364b;
+  cursor: pointer;
+}
+
+.reset-settings-btn {
+  background: #e4eaf2;
+  color: #34465c;
+}
+
+/* Monaco Editor */
 .editor-box {
   overflow: hidden;
   border-radius: 9px;
   border: 1px solid #27364a;
 }
 
-/* Statistics */
+/* Code Statistics */
 .code-stats {
   display: flex;
   justify-content: space-between;
@@ -258,10 +298,10 @@ button:focus-visible {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
   color: #8db6e8;
   font-size: 12px;
   font-weight: bold;
-  gap: 10px;
 }
 
 .console-status {
@@ -387,6 +427,16 @@ footer strong {
 
   .shortcut-list {
     flex-direction: column;
+  }
+
+  .editor-settings {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .setting-item {
+    width: 100%;
+    justify-content: space-between;
   }
 }
 

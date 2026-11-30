@@ -20,8 +20,12 @@ function App() {
   const [status, setStatus] = useState("Ready");
   const [executionTime, setExecutionTime] = useState(null);
 
-  const code = codes[language];
+  // Editor settings
+  const [fontSize, setFontSize] = useState(14);
+  const [wordWrap, setWordWrap] = useState("on");
+  const [minimap, setMinimap] = useState(false);
 
+  const code = codes[language];
   const lineCount = code.split("\n").length;
   const characterCount = code.length;
 
@@ -95,7 +99,6 @@ function App() {
       setStatus("Saved");
       setOutput(language.toUpperCase() + " code saved successfully!");
       setExecutionTime(null);
-
     } catch (error) {
       setStatus("Save Failed");
       setOutput("Unable to save code: " + error.message);
@@ -126,7 +129,6 @@ function App() {
       }
 
       setExecutionTime(null);
-
     } catch (error) {
       setStatus("Load Failed");
       setOutput("Unable to load code: " + error.message);
@@ -137,6 +139,16 @@ function App() {
   const handleClearOutput = () => {
     setOutput("");
     setStatus("Ready");
+    setExecutionTime(null);
+  };
+
+  // Reset editor settings
+  const handleResetSettings = () => {
+    setFontSize(14);
+    setWordWrap("on");
+    setMinimap(false);
+    setStatus("Settings Reset");
+    setOutput("Editor settings restored to default values.");
     setExecutionTime(null);
   };
 
@@ -179,6 +191,7 @@ function App() {
   return (
     <div className="app">
 
+      {/* Header */}
       <header className="header">
         <div className="header-content">
           <div className="brand">
@@ -198,14 +211,17 @@ function App() {
 
       <main className="dashboard">
 
+        {/* Welcome */}
         <div className="welcome-section">
           <div>
             <h2>Code Playground</h2>
             <p>Write, manage and prepare your code for execution.</p>
           </div>
+
           <span className="project-tag">Developer Workspace</span>
         </div>
 
+        {/* Toolbar */}
         <div className="toolbar">
 
           <div className="language-tabs">
@@ -237,9 +253,12 @@ function App() {
               ▶ Run
             </button>
           </div>
+
         </div>
 
+        {/* Editor Section */}
         <section className="editor-section">
+
           <div className="section-heading">
             <div>
               <h3>Code Editor</h3>
@@ -251,20 +270,81 @@ function App() {
             </span>
           </div>
 
+          {/* Editor Settings */}
+          <div className="editor-settings">
+
+            <div className="setting-item">
+              <label htmlFor="fontSize">Font Size</label>
+
+              <select
+                id="fontSize"
+                value={fontSize}
+                onChange={(e) => setFontSize(Number(e.target.value))}
+              >
+                <option value={12}>12 px</option>
+                <option value={14}>14 px</option>
+                <option value={16}>16 px</option>
+                <option value={18}>18 px</option>
+                <option value={20}>20 px</option>
+              </select>
+            </div>
+
+            <div className="setting-item">
+              <label htmlFor="wordWrap">Word Wrap</label>
+
+              <select
+                id="wordWrap"
+                value={wordWrap}
+                onChange={(e) => setWordWrap(e.target.value)}
+              >
+                <option value="on">On</option>
+                <option value="off">Off</option>
+              </select>
+            </div>
+
+            <div className="setting-item">
+              <label htmlFor="minimap">Minimap</label>
+
+              <select
+                id="minimap"
+                value={minimap ? "on" : "off"}
+                onChange={(e) => setMinimap(e.target.value === "on")}
+              >
+                <option value="off">Off</option>
+                <option value="on">On</option>
+              </select>
+            </div>
+
+            <button
+              className="reset-settings-btn"
+              onClick={handleResetSettings}
+            >
+              Reset Settings
+            </button>
+
+          </div>
+
           <CodeEditor
             language={language}
             code={code}
             setCode={handleCodeChange}
+            fontSize={fontSize}
+            wordWrap={wordWrap}
+            minimap={minimap}
           />
 
+          {/* Code Statistics */}
           <div className="code-stats">
             <span>Language: {language}</span>
             <span>Lines: {lineCount}</span>
             <span>Characters: {characterCount}</span>
           </div>
+
         </section>
 
+        {/* Output Section */}
         <section className="output-section">
+
           <div className="section-heading">
             <div>
               <h3>Output Console</h3>
@@ -284,8 +364,10 @@ function App() {
             status={status}
             executionTime={executionTime}
           />
+
         </section>
 
+        {/* Keyboard Shortcuts */}
         <section className="shortcuts">
           <h3>Keyboard Shortcuts</h3>
 
