@@ -7,9 +7,10 @@ import org.graalvm.polyglot.Context;
 import org.graalvm.polyglot.Engine;
 import org.graalvm.polyglot.PolyglotException;
 import org.graalvm.polyglot.ResourceLimits;
-import org.graalvm.polyglot.Value;
 import org.springframework.stereotype.Service;
 
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
 import java.util.concurrent.*;
 
 @Service
@@ -49,27 +50,60 @@ public class PythonExecutionService {
                         .statementLimit(STATEMENT_LIMIT, null)
                         .build();
 
+                ByteArrayOutputStream outputStream =
+                        new ByteArrayOutputStream();
+
+                PrintStream printStream =
+                        new PrintStream(outputStream);
+
                 try {
 
                     try (Context context = Context.newBuilder("python")
                             .engine(engine)
-                            .allowHostAccess(org.graalvm.polyglot.HostAccess.NONE)
-                            .allowHostClassLookup(className -> false)
+                            .out(printStream)
+                            .err(printStream)
+                            .allowHostAccess(
+                                    org.graalvm.polyglot.HostAccess.NONE
+                            )
+                            .allowHostClassLookup(
+                                    className -> false
+                            )
                             .allowIO(false)
                             .allowNativeAccess(false)
                             .allowCreateThread(false)
                             .resourceLimits(limits)
                             .build()) {
 
-                        Value result = context.eval("python", code);
+                        var result = context.eval("python", code);
 
-                        return result.toString();
+                        String printedOutput =
+                                outputStream.toString().trim();
+
+                        if (!printedOutput.isEmpty()) {
+                            return printedOutput;
+                        }
+
+                        if (result != null && !result.isNull()) {
+
+                            String resultText = result.toString();
+
+                            if (!resultText.equals(
+                                    "<module '__main__'>")) {
+                                return resultText;
+                            }
+                        }
+
+                        return "";
                     }
 
                 } catch (PolyglotException e) {
 
-                    if (e.isResourceExhausted() || e.isCancelled()) {
-                        throw new RuntimeException("Resource limit exceeded.");
+                    if (e.isResourceExhausted()
+                            || e.isCancelled()) {
+
+                        throw new RuntimeException(
+                                "Resource limit exceeded."
+                        );
                     }
 
                     throw new RuntimeException(e.getMessage());
@@ -77,12 +111,20 @@ public class PythonExecutionService {
                 } catch (Exception e) {
 
                     throw new RuntimeException(e.getMessage());
+
+                } finally {
+
+                    printStream.close();
                 }
             });
 
-            String output = future.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            String output = future.get(
+                    TIMEOUT_SECONDS,
+                    TimeUnit.SECONDS
+            );
 
-            long duration = System.currentTimeMillis() - startTime;
+            long duration =
+                    System.currentTimeMillis() - startTime;
 
             return new ExecutionResponse(
                     output,
@@ -92,7 +134,8 @@ public class PythonExecutionService {
 
         } catch (TimeoutException e) {
 
-            long duration = System.currentTimeMillis() - startTime;
+            long duration =
+                    System.currentTimeMillis() - startTime;
 
             return new ExecutionResponse(
                     null,
@@ -104,7 +147,8 @@ public class PythonExecutionService {
 
             Thread.currentThread().interrupt();
 
-            long duration = System.currentTimeMillis() - startTime;
+            long duration =
+                    System.currentTimeMillis() - startTime;
 
             return new ExecutionResponse(
                     null,
@@ -114,13 +158,16 @@ public class PythonExecutionService {
 
         } catch (ExecutionException e) {
 
-            long duration = System.currentTimeMillis() - startTime;
+            long duration =
+                    System.currentTimeMillis() - startTime;
 
             Throwable cause = e.getCause();
 
             return new ExecutionResponse(
                     null,
-                    cause != null ? cause.getMessage() : "Execution failed.",
+                    cause != null
+                            ? cause.getMessage()
+                            : "Execution failed.",
                     duration
             );
 
