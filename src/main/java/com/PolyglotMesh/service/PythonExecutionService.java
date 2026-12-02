@@ -1,5 +1,6 @@
 package com.PolyglotMesh.service;
 
+import com.PolyglotMesh.dto.ExecutionResponse;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.graalvm.polyglot.Context;
@@ -17,12 +18,6 @@ public class PythonExecutionService {
     private static final long TIMEOUT_SECONDS = 5;
     private static final long STATEMENT_LIMIT = 1_000_000;
 
-    /*
-     * Shared GraalVM Engine.
-     *
-     * The engine is created once instead of creating the
-     * complete Python runtime for every request.
-     */
     private final Engine engine = Engine.newBuilder().build();
 
     @PostConstruct
@@ -40,7 +35,9 @@ public class PythonExecutionService {
         }
     }
 
-    public String executePython(String code) {
+    public ExecutionResponse executePython(String code) {
+
+        long startTime = System.currentTimeMillis();
 
         ExecutorService executor = Executors.newSingleThreadExecutor();
 
@@ -72,44 +69,60 @@ public class PythonExecutionService {
                 } catch (PolyglotException e) {
 
                     if (e.isResourceExhausted() || e.isCancelled()) {
-                        return "Execution error: Resource limit exceeded.";
+                        throw new RuntimeException("Resource limit exceeded.");
                     }
 
-                    return "Execution error: " + e.getMessage();
+                    throw new RuntimeException(e.getMessage());
 
                 } catch (Exception e) {
 
-                    return "Execution error: " + e.getMessage();
+                    throw new RuntimeException(e.getMessage());
                 }
             });
 
-            return future.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            String output = future.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+
+            long duration = System.currentTimeMillis() - startTime;
+
+            return new ExecutionResponse(
+                    output,
+                    null,
+                    duration
+            );
 
         } catch (TimeoutException e) {
 
-            return "Execution error: Code execution timed out.";
+            long duration = System.currentTimeMillis() - startTime;
+
+            return new ExecutionResponse(
+                    null,
+                    "Code execution timed out.",
+                    duration
+            );
 
         } catch (InterruptedException e) {
 
             Thread.currentThread().interrupt();
-            return "Execution error: Execution interrupted.";
+
+            long duration = System.currentTimeMillis() - startTime;
+
+            return new ExecutionResponse(
+                    null,
+                    "Execution interrupted.",
+                    duration
+            );
 
         } catch (ExecutionException e) {
 
+            long duration = System.currentTimeMillis() - startTime;
+
             Throwable cause = e.getCause();
 
-            if (cause instanceof PolyglotException polyglotException) {
-
-                if (polyglotException.isResourceExhausted()
-                        || polyglotException.isCancelled()) {
-
-                    return "Execution error: Resource limit exceeded.";
-                }
-
-                return "Execution error: " + polyglotException.getMessage();
-            }
-
-            return "Execution error: " + cause.getMessage();
+            return new ExecutionResponse(
+                    null,
+                    cause != null ? cause.getMessage() : "Execution failed.",
+                    duration
+            );
 
         } finally {
 

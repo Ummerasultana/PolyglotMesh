@@ -1,5 +1,6 @@
 package com.PolyglotMesh.controller;
 
+import com.PolyglotMesh.dto.ExecutionResponse;
 import com.PolyglotMesh.service.LanguageValidationService;
 import com.PolyglotMesh.service.PolyglotExecutionService;
 import org.springframework.http.ResponseEntity;
@@ -21,7 +22,7 @@ public class ExecutionController {
     }
 
     @PostMapping("/{language}")
-    public ResponseEntity<String> execute(
+    public ResponseEntity<?> execute(
             @PathVariable String language,
             @RequestBody String code) {
 
@@ -31,9 +32,10 @@ public class ExecutionController {
         }
 
         if (language.equalsIgnoreCase("javascript")) {
-            return ResponseEntity.ok(
-                    executionService.executeJavaScript(code)
-            );
+            ExecutionResponse response =
+                    executionService.executeJavaScript(code);
+
+            return ResponseEntity.ok(response);
         }
 
         return ResponseEntity.badRequest()

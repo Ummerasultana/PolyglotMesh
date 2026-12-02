@@ -1,5 +1,6 @@
 package com.PolyglotMesh.service;
 
+import com.PolyglotMesh.dto.ExecutionResponse;
 import org.graalvm.polyglot.Context;
 import org.graalvm.polyglot.PolyglotException;
 import org.graalvm.polyglot.ResourceLimits;
@@ -14,7 +15,9 @@ public class PolyglotExecutionService {
     private static final long TIMEOUT_SECONDS = 5;
     private static final long STATEMENT_LIMIT = 1_000_000;
 
-    public String executeJavaScript(String code) {
+    public ExecutionResponse executeJavaScript(String code) {
+
+        long startTime = System.currentTimeMillis();
 
         ExecutorService executor = Executors.newSingleThreadExecutor();
 
@@ -44,47 +47,57 @@ public class PolyglotExecutionService {
 
                 } catch (PolyglotException e) {
 
-                    // Resource limit reached
                     if (e.isResourceExhausted() || e.isCancelled()) {
-                        return "Execution error: Resource limit exceeded.";
+                        throw new RuntimeException("Resource limit exceeded.");
                     }
 
-                    // Other guest-code errors
-                    return "Execution error: " + e.getMessage();
+                    throw new RuntimeException(e.getMessage());
 
                 } catch (Exception e) {
 
-                    return "Execution error: " + e.getMessage();
+                    throw new RuntimeException(e.getMessage());
                 }
             });
 
-            return future.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            String output = future.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+
+            long duration = System.currentTimeMillis() - startTime;
+
+            return new ExecutionResponse(output, null, duration);
 
         } catch (TimeoutException e) {
 
-            return "Execution error: Code execution timed out.";
+            long duration = System.currentTimeMillis() - startTime;
+
+            return new ExecutionResponse(
+                    null,
+                    "Code execution timed out.",
+                    duration
+            );
 
         } catch (InterruptedException e) {
 
             Thread.currentThread().interrupt();
-            return "Execution error: Execution interrupted.";
+
+            long duration = System.currentTimeMillis() - startTime;
+
+            return new ExecutionResponse(
+                    null,
+                    "Execution interrupted.",
+                    duration
+            );
 
         } catch (ExecutionException e) {
 
+            long duration = System.currentTimeMillis() - startTime;
+
             Throwable cause = e.getCause();
 
-            if (cause instanceof PolyglotException polyglotException) {
-
-                if (polyglotException.isResourceExhausted()
-                        || polyglotException.isCancelled()) {
-
-                    return "Execution error: Resource limit exceeded.";
-                }
-
-                return "Execution error: " + polyglotException.getMessage();
-            }
-
-            return "Execution error: " + cause.getMessage();
+            return new ExecutionResponse(
+                    null,
+                    cause != null ? cause.getMessage() : "Execution failed.",
+                    duration
+            );
 
         } finally {
 

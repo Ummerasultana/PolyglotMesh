@@ -1,5 +1,6 @@
 package com.PolyglotMesh.service;
 
+import com.PolyglotMesh.dto.ExecutionResponse;
 import com.PolyglotMesh.entity.Script;
 import com.PolyglotMesh.repository.ScriptRepository;
 import org.springframework.stereotype.Service;
@@ -24,7 +25,7 @@ public class SavedScriptExecutionService {
         this.languageValidationService = languageValidationService;
     }
 
-    public String executeSavedScript(Long id) {
+    public ExecutionResponse executeSavedScript(Long id) {
 
         Script script = scriptRepository.findById(id)
                 .orElseThrow(() ->
@@ -33,7 +34,11 @@ public class SavedScriptExecutionService {
         String language = script.getLanguage();
 
         if (!languageValidationService.isSupported(language)) {
-            return "Unsupported language: " + language;
+            return new ExecutionResponse(
+                    null,
+                    "Unsupported language: " + language,
+                    0
+            );
         }
 
         if (language.equalsIgnoreCase("javascript")) {
@@ -44,6 +49,10 @@ public class SavedScriptExecutionService {
             return pythonService.executePython(script.getCode());
         }
 
-        return "Unsupported language: " + language;
+        return new ExecutionResponse(
+                null,
+                "Unsupported language: " + language,
+                0
+        );
     }
 }

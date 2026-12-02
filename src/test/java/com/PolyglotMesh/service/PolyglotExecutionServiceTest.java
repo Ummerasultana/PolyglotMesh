@@ -1,5 +1,6 @@
 package com.PolyglotMesh.service;
 
+import com.PolyglotMesh.dto.ExecutionResponse;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -11,62 +12,68 @@ class PolyglotExecutionServiceTest {
 
     @Test
     void shouldExecuteNormalJavaScript() {
+        ExecutionResponse result =
+                executionService.executeJavaScript("10 * 5");
 
-        String result = executionService.executeJavaScript("10 * 5");
-
-        assertEquals("50", result);
+        assertEquals("50", result.getOutput());
+        assertNull(result.getError());
+        assertTrue(result.getDurationMs() >= 0);
     }
 
     @Test
     void shouldBlockHostAccess() {
+        ExecutionResponse result =
+                executionService.executeJavaScript(
+                        "Java.type('java.lang.System').getProperty('java.version')"
+                );
 
-        String result = executionService.executeJavaScript(
-                "Java.type('java.lang.System').getProperty('java.version')"
-        );
-
-        assertTrue(result.contains("Execution error"));
+        assertNull(result.getOutput());
+        assertNotNull(result.getError());
+        assertFalse(result.getError().isBlank());
     }
 
     @Test
     void shouldBlockFileAccess() {
+        ExecutionResponse result =
+                executionService.executeJavaScript(
+                        "Java.type('java.io.File').listRoots()"
+                );
 
-        String result = executionService.executeJavaScript(
-                "Java.type('java.io.File').listRoots()"
-        );
-
-        assertTrue(result.contains("Execution error"));
+        assertNull(result.getOutput());
+        assertNotNull(result.getError());
+        assertFalse(result.getError().isBlank());
     }
 
     @Test
     void shouldHandleInvalidJavaScript() {
+        ExecutionResponse result =
+                executionService.executeJavaScript("let x = ;");
 
-        String result = executionService.executeJavaScript(
-                "let x = ;"
-        );
-
-        assertTrue(result.contains("Execution error"));
+        assertNull(result.getOutput());
+        assertNotNull(result.getError());
+        assertFalse(result.getError().isBlank());
     }
 
     @Test
     void shouldHandleRuntimeError() {
+        ExecutionResponse result =
+                executionService.executeJavaScript("undefinedVariable");
 
-        String result = executionService.executeJavaScript(
-                "undefinedVariable"
-        );
-
-        assertTrue(result.contains("Execution error"));
+        assertNull(result.getOutput());
+        assertNotNull(result.getError());
+        assertFalse(result.getError().isBlank());
     }
 
     @Test
     void shouldBlockInfiniteLoop() {
+        ExecutionResponse result =
+                executionService.executeJavaScript("while (true) {}");
 
-        String result = executionService.executeJavaScript(
-                "while (true) {}"
-        );
-
+        assertNull(result.getOutput());
         assertEquals(
-                "Execution error: Resource limit exceeded.",
-                result
+                "Resource limit exceeded.",
+                result.getError()
         );
+        assertTrue(result.getDurationMs() >= 0);
     }
 }

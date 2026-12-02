@@ -1,5 +1,6 @@
 package com.PolyglotMesh.controller;
 
+import com.PolyglotMesh.dto.ExecutionResponse;
 import com.PolyglotMesh.service.PythonExecutionService;
 import org.springframework.web.bind.annotation.*;
 
@@ -14,7 +15,7 @@ public class PythonExecutionController {
     }
 
     @PostMapping("/python")
-    public String executePython(@RequestBody String code) {
+    public ExecutionResponse executePython(@RequestBody String code) {
         return pythonExecutionService.executePython(code);
     }
 }

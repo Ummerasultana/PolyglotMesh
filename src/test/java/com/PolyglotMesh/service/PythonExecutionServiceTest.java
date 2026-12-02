@@ -1,5 +1,6 @@
 package com.PolyglotMesh.service;
 
+import com.PolyglotMesh.dto.ExecutionResponse;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -11,56 +12,73 @@ class PythonExecutionServiceTest {
 
     @Test
     void shouldExecuteNormalPython() {
-        String result = executionService.executePython("10 * 5");
+        ExecutionResponse result =
+                executionService.executePython("10 * 5");
 
-        assertEquals("50", result);
+        assertEquals("50", result.getOutput());
+        assertNull(result.getError());
+        assertTrue(result.getDurationMs() >= 0);
     }
 
     @Test
     void shouldBlockJavaHostAccess() {
-        String result = executionService.executePython(
-                "import java.lang.System"
-        );
+        ExecutionResponse result =
+                executionService.executePython(
+                        "import java.lang.System"
+                );
 
-        assertTrue(result.contains("Execution error"));
+        assertNull(result.getOutput());
+        assertNotNull(result.getError());
+        assertFalse(result.getError().isBlank());
     }
 
     @Test
     void shouldBlockFileAccess() {
-        String result = executionService.executePython(
-                "open('test.txt', 'w').write('HACKED')"
-        );
+        ExecutionResponse result =
+                executionService.executePython(
+                        "open('test.txt', 'w').write('HACKED')"
+                );
 
-        assertTrue(result.contains("Execution error"));
+        assertNull(result.getOutput());
+        assertNotNull(result.getError());
+        assertFalse(result.getError().isBlank());
     }
 
     @Test
     void shouldHandleInvalidPython() {
-        String result = executionService.executePython(
-                "print("
-        );
+        ExecutionResponse result =
+                executionService.executePython("print(");
 
-        assertTrue(result.contains("Execution error"));
+        assertNull(result.getOutput());
+        assertNotNull(result.getError());
+        assertFalse(result.getError().isBlank());
     }
 
     @Test
     void shouldHandleRuntimeError() {
-        String result = executionService.executePython(
-                "1 / 0"
-        );
+        ExecutionResponse result =
+                executionService.executePython("1 / 0");
 
-        assertTrue(result.contains("Execution error"));
+        assertNull(result.getOutput());
+        assertNotNull(result.getError());
+        assertFalse(result.getError().isBlank());
     }
 
     @Test
     void shouldBlockInfiniteLoop() {
-        String result = executionService.executePython(
-                "while True: pass"
-        );
+        ExecutionResponse result =
+                executionService.executePython(
+                        "while True: pass"
+                );
+
+        assertNull(result.getOutput());
+        assertNotNull(result.getError());
 
         assertTrue(
-                result.equals("Execution error: Code execution timed out.")
-                        || result.equals("Execution error: Resource limit exceeded.")
+                result.getError().equals("Code execution timed out.")
+                        || result.getError().equals("Resource limit exceeded.")
         );
+
+        assertTrue(result.getDurationMs() >= 0);
     }
 }
