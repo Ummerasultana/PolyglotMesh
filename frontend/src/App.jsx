@@ -1,297 +1,223 @@
-import { useState, useEffect, useCallback } from "react";
+import { useEffect, useState } from "react";
 import CodeEditor from "./components/CodeEditor";
 import OutputConsole from "./components/OutputConsole";
 import "./App.css";
 
-function App() {
-  const [language, setLanguage] = useState("python");
-
-  const [codes, setCodes] = useState({
-    python: 'print("Hello PolyglotMesh!")',
-    javascript: 'console.log("Hello PolyglotMesh!");',
-    java: `public class Main {
+const starterCode = {
+  python: 'print("Hello from PolyglotMesh!")',
+  javascript: 'console.log("Hello from PolyglotMesh!");',
+  java: `public class Main {
     public static void main(String[] args) {
-        System.out.println("Hello PolyglotMesh!");
+        System.out.println("Hello from PolyglotMesh!");
     }
 }`
-  });
+};
+
+function App() {
+  const [language, setLanguage] = useState("python");
+  const [codes, setCodes] = useState(starterCode);
 
   const [output, setOutput] = useState("");
   const [status, setStatus] = useState("Ready");
   const [executionTime, setExecutionTime] = useState(null);
 
-  // Editor settings
   const [fontSize, setFontSize] = useState(14);
   const [wordWrap, setWordWrap] = useState("on");
   const [minimap, setMinimap] = useState(false);
 
-  const code = codes[language];
-  const lineCount = code.split("\n").length;
-  const characterCount = code.length;
+  const [theme, setTheme] = useState(() => {
+    return localStorage.getItem("polyglotmesh-theme") || "vs-dark";
+  });
 
-  // Update editor code
-  const handleCodeChange = (newCode) => {
-    setCodes((previousCodes) => ({
-      ...previousCodes,
+  const code = codes[language];
+
+  const setCode = (newCode) => {
+    setCodes((previous) => ({
+      ...previous,
       [language]: newCode
     }));
   };
 
-  // Change language
-  const handleLanguageChange = (newLanguage) => {
-    setLanguage(newLanguage);
-    setOutput("");
-    setStatus("Ready");
-    setExecutionTime(null);
-  };
+  const lineCount = code.split("\n").length;
+  const characterCount = code.length;
 
-  // Run code validation
-  const handleRun = useCallback(() => {
-    setOutput("");
-    setExecutionTime(null);
+  useEffect(() => {
+    localStorage.setItem("polyglotmesh-theme", theme);
+  }, [theme]);
 
+  const handleRun = () => {
     if (!code.trim()) {
-      setStatus("Validation Error");
-      setOutput(
-        "Error: No code found!\nPlease write some code before clicking Run."
-      );
+      setOutput("Please write some code before running.");
+      setStatus("Error");
+      setExecutionTime(null);
       return;
     }
 
-    setStatus("Checking...");
-
     setOutput(
       "Code validation successful!\n\n" +
-      "Selected Language: " + language.toUpperCase() +
-      "\nLines of Code: " + lineCount +
-      "\nCharacters: " + characterCount +
-      "\n\nWaiting for backend integration...\n" +
-      "Actual code execution is not connected yet."
+      "Language: " + language.toUpperCase() +
+      "\nYour code is ready for backend execution."
     );
-  }, [code, language, lineCount, characterCount]);
 
-  // Clear editor
+    setStatus("Validated");
+    setExecutionTime(null);
+  };
+
   const handleClear = () => {
-    setCodes((previousCodes) => ({
-      ...previousCodes,
-      [language]: ""
-    }));
-
-    setOutput("");
+    setCode("");
+    setOutput("Editor cleared.");
     setStatus("Ready");
     setExecutionTime(null);
   };
 
-  // Save code
-  const handleSave = useCallback(() => {
-    try {
-      const savedCodes = JSON.parse(
-        localStorage.getItem("polyglotmesh_codes") || "{}"
-      );
-
-      savedCodes[language] = code;
-
-      localStorage.setItem(
-        "polyglotmesh_codes",
-        JSON.stringify(savedCodes)
-      );
-
-      setStatus("Saved");
-      setOutput(language.toUpperCase() + " code saved successfully!");
-      setExecutionTime(null);
-    } catch (error) {
-      setStatus("Save Failed");
-      setOutput("Unable to save code: " + error.message);
-    }
-  }, [language, code]);
-
-  // Load code
-  const handleLoad = useCallback(() => {
-    try {
-      const savedCodes = JSON.parse(
-        localStorage.getItem("polyglotmesh_codes") || "{}"
-      );
-
-      if (
-        Object.prototype.hasOwnProperty.call(savedCodes, language) &&
-        typeof savedCodes[language] === "string"
-      ) {
-        setCodes((previousCodes) => ({
-          ...previousCodes,
-          [language]: savedCodes[language]
-        }));
-
-        setStatus("Loaded");
-        setOutput(language.toUpperCase() + " code loaded successfully!");
-      } else {
-        setStatus("No Saved Code");
-        setOutput("No saved code found for " + language.toUpperCase() + ".");
-      }
-
-      setExecutionTime(null);
-    } catch (error) {
-      setStatus("Load Failed");
-      setOutput("Unable to load code: " + error.message);
-    }
-  }, [language]);
-
-  // Clear output
   const handleClearOutput = () => {
     setOutput("");
     setStatus("Ready");
     setExecutionTime(null);
   };
 
-  // Reset editor settings
-  const handleResetSettings = () => {
+  const handleSave = () => {
+    localStorage.setItem(
+      "polyglotmesh-" + language,
+      code
+    );
+
+    setOutput("Your " + language + " code has been saved successfully.");
+    setStatus("Saved");
+  };
+
+  const handleLoad = () => {
+    const savedCode = localStorage.getItem(
+      "polyglotmesh-" + language
+    );
+
+    if (savedCode !== null) {
+      setCode(savedCode);
+      setOutput("Saved " + language + " code loaded successfully.");
+      setStatus("Loaded");
+    } else {
+      setOutput("No saved code found for " + language + ".");
+      setStatus("Not Found");
+    }
+  };
+
+  const resetSettings = () => {
     setFontSize(14);
     setWordWrap("on");
     setMinimap(false);
-    setStatus("Settings Reset");
-    setOutput("Editor settings restored to default values.");
-    setExecutionTime(null);
+    setTheme("vs-dark");
+    setOutput("Editor settings have been reset.");
+    setStatus("Ready");
   };
 
-  // Keyboard shortcuts
   useEffect(() => {
-    const handleKeyboardShortcuts = (event) => {
-      if (!event.ctrlKey) return;
-
-      const key = event.key.toLowerCase();
-
-      if (key === "enter") {
+    const handleKeyboard = (event) => {
+      if (event.ctrlKey && event.key === "Enter") {
         event.preventDefault();
         handleRun();
       }
 
-      if (key === "s") {
+      if (event.ctrlKey && event.key.toLowerCase() === "s") {
         event.preventDefault();
         handleSave();
       }
 
-      if (key === "l" && event.shiftKey) {
+      if (
+        event.ctrlKey &&
+        event.shiftKey &&
+        event.key.toLowerCase() === "l"
+      ) {
         event.preventDefault();
         handleLoad();
       }
     };
 
-    window.addEventListener("keydown", handleKeyboardShortcuts);
+    window.addEventListener("keydown", handleKeyboard);
 
     return () => {
-      window.removeEventListener("keydown", handleKeyboardShortcuts);
+      window.removeEventListener("keydown", handleKeyboard);
     };
-  }, [handleRun, handleSave, handleLoad]);
-
-  const languages = [
-    { label: "Python", value: "python" },
-    { label: "JavaScript", value: "javascript" },
-    { label: "Java", value: "java" }
-  ];
+  });
 
   return (
-    <div className="app">
-
-      {/* Header */}
-      <header className="header">
-        <div className="header-content">
-          <div className="brand">
-            <div className="brand-icon">PM</div>
-            <div>
-              <h1>PolyglotMesh</h1>
-              <p>Multi-Language Runtime Sandbox</p>
-            </div>
+    <div className="app-container">
+      <header className="app-header">
+        <div className="brand">
+          <div className="brand-icon">PM</div>
+          <div>
+            <h1>PolyglotMesh</h1>
+            <p>Multi-Language Runtime Sandbox</p>
           </div>
+        </div>
 
-          <div className="header-status">
-            <span className="status-dot"></span>
-            Frontend Active
-          </div>
+        <div className="header-status">
+          <span className="status-dot"></span>
+          Frontend Ready
         </div>
       </header>
 
-      <main className="dashboard">
-
-        {/* Welcome */}
-        <div className="welcome-section">
+      <main className="main-content">
+        <section className="welcome-section">
           <div>
-            <h2>Code Playground</h2>
-            <p>Write, manage and prepare your code for execution.</p>
+            <p className="eyebrow">ONLINE CODE PLAYGROUND</p>
+            <h2>Write. Run. Experiment.</h2>
+            <p>
+              A simple workspace to write and manage code
+              in multiple programming languages.
+            </p>
+          </div>
+        </section>
+
+        <section className="workspace">
+          <div className="workspace-heading">
+            <div>
+              <h2>Code Editor</h2>
+              <p>Select a language and start coding.</p>
+            </div>
+            <span className="editor-label">MONACO EDITOR</span>
           </div>
 
-          <span className="project-tag">Developer Workspace</span>
-        </div>
-
-        {/* Toolbar */}
-        <div className="toolbar">
-
           <div className="language-tabs">
-            {languages.map((item) => (
+            {["python", "javascript", "java"].map((item) => (
               <button
-                key={item.value}
-                className={language === item.value ? "active" : ""}
-                onClick={() => handleLanguageChange(item.value)}
+                key={item}
+                className={language === item ? "language-tab active" : "language-tab"}
+                onClick={() => setLanguage(item)}
               >
-                {item.label}
+                {item === "javascript" ? "JavaScript" :
+                 item.charAt(0).toUpperCase() + item.slice(1)}
               </button>
             ))}
           </div>
 
-          <div className="actions">
-            <button className="clear-btn" onClick={handleClear}>
-              Clear
-            </button>
-
-            <button className="save-btn" onClick={handleSave}>
-              Save Code
-            </button>
-
-            <button className="load-btn" onClick={handleLoad}>
-              Load Code
-            </button>
-
-            <button className="run-btn" onClick={handleRun}>
-              ▶ Run
-            </button>
-          </div>
-
-        </div>
-
-        {/* Editor Section */}
-        <section className="editor-section">
-
-          <div className="section-heading">
-            <div>
-              <h3>Code Editor</h3>
-              <p>Currently editing: {language.toUpperCase()}</p>
+          <div className="settings-bar">
+            <div className="setting-group">
+              <label htmlFor="theme">Theme</label>
+              <select
+                id="theme"
+                value={theme}
+                onChange={(e) => setTheme(e.target.value)}
+              >
+                <option value="vs-dark">Dark</option>
+                <option value="light">Light</option>
+              </select>
             </div>
 
-            <span className="editor-badge">
-              {language.toUpperCase()}
-            </span>
-          </div>
-
-          {/* Editor Settings */}
-          <div className="editor-settings">
-
-            <div className="setting-item">
+            <div className="setting-group">
               <label htmlFor="fontSize">Font Size</label>
-
               <select
                 id="fontSize"
                 value={fontSize}
                 onChange={(e) => setFontSize(Number(e.target.value))}
               >
-                <option value={12}>12 px</option>
-                <option value={14}>14 px</option>
-                <option value={16}>16 px</option>
-                <option value={18}>18 px</option>
-                <option value={20}>20 px</option>
+                {[12, 14, 16, 18, 20].map((size) => (
+                  <option key={size} value={size}>{size}px</option>
+                ))}
               </select>
             </div>
 
-            <div className="setting-item">
+            <div className="setting-group">
               <label htmlFor="wordWrap">Word Wrap</label>
-
               <select
                 id="wordWrap"
                 value={wordWrap}
@@ -302,59 +228,59 @@ function App() {
               </select>
             </div>
 
-            <div className="setting-item">
-              <label htmlFor="minimap">Minimap</label>
+            <label className="checkbox-setting">
+              <input
+                type="checkbox"
+                checked={minimap}
+                onChange={(e) => setMinimap(e.target.checked)}
+              />
+              Minimap
+            </label>
 
-              <select
-                id="minimap"
-                value={minimap ? "on" : "off"}
-                onChange={(e) => setMinimap(e.target.value === "on")}
-              >
-                <option value="off">Off</option>
-                <option value="on">On</option>
-              </select>
-            </div>
-
-            <button
-              className="reset-settings-btn"
-              onClick={handleResetSettings}
-            >
+            <button className="reset-button" onClick={resetSettings}>
               Reset Settings
             </button>
-
           </div>
 
           <CodeEditor
             language={language}
             code={code}
-            setCode={handleCodeChange}
+            setCode={setCode}
             fontSize={fontSize}
             wordWrap={wordWrap}
             minimap={minimap}
+            theme={theme}
           />
 
-          {/* Code Statistics */}
-          <div className="code-stats">
+          <div className="editor-info">
             <span>Language: {language}</span>
             <span>Lines: {lineCount}</span>
             <span>Characters: {characterCount}</span>
           </div>
 
+          <div className="action-buttons">
+            <button className="run-button" onClick={handleRun}>
+              ▶ Run Code
+            </button>
+            <button className="save-button" onClick={handleSave}>
+              Save Code
+            </button>
+            <button className="load-button" onClick={handleLoad}>
+              Load Code
+            </button>
+            <button className="clear-button" onClick={handleClear}>
+              Clear Editor
+            </button>
+          </div>
         </section>
 
-        {/* Output Section */}
         <section className="output-section">
-
-          <div className="section-heading">
+          <div className="output-heading">
             <div>
-              <h3>Output Console</h3>
-              <p>Execution messages and validation results</p>
+              <h2>Output Console</h2>
+              <p>Program messages and validation results appear here.</p>
             </div>
-
-            <button
-              className="console-clear-btn"
-              onClick={handleClearOutput}
-            >
+            <button className="clear-output-button" onClick={handleClearOutput}>
               Clear Output
             </button>
           </div>
@@ -364,29 +290,22 @@ function App() {
             status={status}
             executionTime={executionTime}
           />
-
         </section>
 
-        {/* Keyboard Shortcuts */}
-        <section className="shortcuts">
+        <section className="shortcuts-section">
           <h3>Keyboard Shortcuts</h3>
-
           <div className="shortcut-list">
-            <span><kbd>Ctrl</kbd> + <kbd>Enter</kbd> Run</span>
-            <span><kbd>Ctrl</kbd> + <kbd>S</kbd> Save</span>
-            <span>
-              <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> Load
-            </span>
+            <span><kbd>Ctrl</kbd> + <kbd>Enter</kbd> Run validation</span>
+            <span><kbd>Ctrl</kbd> + <kbd>S</kbd> Save code</span>
+            <span><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> Load code</span>
           </div>
         </section>
-
       </main>
 
-      <footer>
-        <strong>PolyglotMesh</strong>
-        <span>Built with React and Monaco Editor</span>
+      <footer className="app-footer">
+        <p>PolyglotMesh | Multi-Language Runtime Sandbox</p>
+        <span>Frontend Development</span>
       </footer>
-
     </div>
   );
 }

@@ -6,14 +6,15 @@ function CodeEditor({
   setCode,
   fontSize = 14,
   wordWrap = "on",
-  minimap = false
+  minimap = false,
+  theme = "vs-dark"
 }) {
   return (
     <div className="editor-box">
       <Editor
         height="400px"
         language={language}
-        theme="vs-dark"
+        theme={theme}
         value={code}
         onChange={(value) => setCode(value || "")}
         options={{
