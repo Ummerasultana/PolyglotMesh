@@ -1,6 +1,7 @@
 package com.PolyglotMesh.controller;
 
 import com.PolyglotMesh.entity.Script;
+import com.PolyglotMesh.service.LanguageValidationService;
 import com.PolyglotMesh.service.ScriptService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -13,15 +14,25 @@ import java.util.List;
 public class ScriptController {
 
     private final ScriptService scriptService;
+    private final LanguageValidationService languageValidationService;
 
-    public ScriptController(ScriptService scriptService) {
+    public ScriptController(
+            ScriptService scriptService,
+            LanguageValidationService languageValidationService) {
+
         this.scriptService = scriptService;
+        this.languageValidationService = languageValidationService;
     }
 
     // Save a new script
     @PostMapping
-    public ResponseEntity<Script> createScript(
+    public ResponseEntity<?> createScript(
             @Valid @RequestBody Script script) {
+
+        if (!languageValidationService.isSupported(script.getLanguage())) {
+            return ResponseEntity.badRequest()
+                    .body("Unsupported language: " + script.getLanguage());
+        }
 
         Script savedScript = scriptService.saveScript(script);
         return ResponseEntity.ok(savedScript);
@@ -43,9 +54,14 @@ public class ScriptController {
 
     // Update a script
     @PutMapping("/{id}")
-    public ResponseEntity<Script> updateScript(
+    public ResponseEntity<?> updateScript(
             @PathVariable Long id,
             @Valid @RequestBody Script script) {
+
+        if (!languageValidationService.isSupported(script.getLanguage())) {
+            return ResponseEntity.badRequest()
+                    .body("Unsupported language: " + script.getLanguage());
+        }
 
         try {
             Script updatedScript = scriptService.updateScript(id, script);
