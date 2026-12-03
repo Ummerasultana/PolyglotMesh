@@ -13,9 +13,101 @@ const starterCode = {
 }`
 };
 
+const templates = {
+  python: {
+    "Hello World": 'print("Hello, World!")',
+    "Variables": `name = "PolyglotMesh"
+age = 20
+
+print("Name:", name)
+print("Age:", age)`,
+    "For Loop": `for i in range(1, 6):
+    print(i)`,
+    "Function": `def greet(name):
+    print("Hello", name)
+
+greet("PolyglotMesh")`,
+    "If Else": `number = 10
+
+if number > 0:
+    print("Positive number")
+else:
+    print("Not positive")`
+  },
+
+  javascript: {
+    "Hello World": 'console.log("Hello, World!");',
+    "Variables": `let name = "PolyglotMesh";
+let age = 20;
+
+console.log("Name:", name);
+console.log("Age:", age);`,
+    "For Loop": `for (let i = 1; i <= 5; i++) {
+    console.log(i);
+}`,
+    "Function": `function greet(name) {
+    console.log("Hello " + name);
+}
+
+greet("PolyglotMesh");`,
+    "If Else": `let number = 10;
+
+if (number > 0) {
+    console.log("Positive number");
+} else {
+    console.log("Not positive");
+}`
+  },
+
+  java: {
+    "Hello World": `public class Main {
+    public static void main(String[] args) {
+        System.out.println("Hello, World!");
+    }
+}`,
+    "Variables": `public class Main {
+    public static void main(String[] args) {
+        String name = "PolyglotMesh";
+        int age = 20;
+
+        System.out.println(name);
+        System.out.println(age);
+    }
+}`,
+    "For Loop": `public class Main {
+    public static void main(String[] args) {
+        for (int i = 1; i <= 5; i++) {
+            System.out.println(i);
+        }
+    }
+}`,
+    "Function": `public class Main {
+    static void greet(String name) {
+        System.out.println("Hello " + name);
+    }
+
+    public static void main(String[] args) {
+        greet("PolyglotMesh");
+    }
+}`,
+    "If Else": `public class Main {
+    public static void main(String[] args) {
+        int number = 10;
+
+        if (number > 0) {
+            System.out.println("Positive number");
+        } else {
+            System.out.println("Not positive");
+        }
+    }
+}`
+  }
+};
+
 function App() {
   const [language, setLanguage] = useState("python");
   const [codes, setCodes] = useState(starterCode);
+  const [selectedTemplate, setSelectedTemplate] = useState("");
 
   const [output, setOutput] = useState("");
   const [status, setStatus] = useState("Ready");
@@ -25,9 +117,9 @@ function App() {
   const [wordWrap, setWordWrap] = useState("on");
   const [minimap, setMinimap] = useState(false);
 
-  const [theme, setTheme] = useState(() => {
-    return localStorage.getItem("polyglotmesh-theme") || "vs-dark";
-  });
+  const [theme, setTheme] = useState(() =>
+    localStorage.getItem("polyglotmesh-theme") || "vs-dark"
+  );
 
   const code = codes[language];
 
@@ -44,6 +136,25 @@ function App() {
   useEffect(() => {
     localStorage.setItem("polyglotmesh-theme", theme);
   }, [theme]);
+
+  const handleTemplateChange = (templateName) => {
+    setSelectedTemplate(templateName);
+
+    if (templateName && templates[language][templateName]) {
+      setCode(templates[language][templateName]);
+      setOutput(templateName + " template loaded successfully!");
+      setStatus("Template Loaded");
+      setExecutionTime(null);
+    }
+  };
+
+  const handleResetCode = () => {
+    setCode(starterCode[language]);
+    setSelectedTemplate("");
+    setOutput("Default " + language + " code restored.");
+    setStatus("Reset");
+    setExecutionTime(null);
+  };
 
   const handleRun = () => {
     if (!code.trim()) {
@@ -65,6 +176,7 @@ function App() {
 
   const handleClear = () => {
     setCode("");
+    setSelectedTemplate("");
     setOutput("Editor cleared.");
     setStatus("Ready");
     setExecutionTime(null);
@@ -77,22 +189,17 @@ function App() {
   };
 
   const handleSave = () => {
-    localStorage.setItem(
-      "polyglotmesh-" + language,
-      code
-    );
-
+    localStorage.setItem("polyglotmesh-" + language, code);
     setOutput("Your " + language + " code has been saved successfully.");
     setStatus("Saved");
   };
 
   const handleLoad = () => {
-    const savedCode = localStorage.getItem(
-      "polyglotmesh-" + language
-    );
+    const savedCode = localStorage.getItem("polyglotmesh-" + language);
 
     if (savedCode !== null) {
       setCode(savedCode);
+      setSelectedTemplate("");
       setOutput("Saved " + language + " code loaded successfully.");
       setStatus("Loaded");
     } else {
@@ -158,14 +265,12 @@ function App() {
 
       <main className="main-content">
         <section className="welcome-section">
-          <div>
-            <p className="eyebrow">ONLINE CODE PLAYGROUND</p>
-            <h2>Write. Run. Experiment.</h2>
-            <p>
-              A simple workspace to write and manage code
-              in multiple programming languages.
-            </p>
-          </div>
+          <p className="eyebrow">ONLINE CODE PLAYGROUND</p>
+          <h2>Write. Run. Experiment.</h2>
+          <p>
+            A simple workspace to write and manage code
+            in multiple programming languages.
+          </p>
         </section>
 
         <section className="workspace">
@@ -181,11 +286,19 @@ function App() {
             {["python", "javascript", "java"].map((item) => (
               <button
                 key={item}
-                className={language === item ? "language-tab active" : "language-tab"}
-                onClick={() => setLanguage(item)}
+                className={
+                  language === item
+                    ? "language-tab active"
+                    : "language-tab"
+                }
+                onClick={() => {
+                  setLanguage(item);
+                  setSelectedTemplate("");
+                }}
               >
-                {item === "javascript" ? "JavaScript" :
-                 item.charAt(0).toUpperCase() + item.slice(1)}
+                {item === "javascript"
+                  ? "JavaScript"
+                  : item.charAt(0).toUpperCase() + item.slice(1)}
               </button>
             ))}
           </div>
@@ -242,6 +355,31 @@ function App() {
             </button>
           </div>
 
+          <div className="template-bar">
+            <div className="template-info">
+              <strong>Code Templates</strong>
+              <span>Choose a ready-made example</span>
+            </div>
+
+            <select
+              className="template-select"
+              value={selectedTemplate}
+              onChange={(e) => handleTemplateChange(e.target.value)}
+            >
+              <option value="">Select a template</option>
+              {Object.keys(templates[language]).map((name) => (
+                <option key={name} value={name}>{name}</option>
+              ))}
+            </select>
+
+            <button
+              className="reset-code-button"
+              onClick={handleResetCode}
+            >
+              ↺ Reset Code
+            </button>
+          </div>
+
           <CodeEditor
             language={language}
             code={code}
@@ -280,7 +418,10 @@ function App() {
               <h2>Output Console</h2>
               <p>Program messages and validation results appear here.</p>
             </div>
-            <button className="clear-output-button" onClick={handleClearOutput}>
+            <button
+              className="clear-output-button"
+              onClick={handleClearOutput}
+            >
               Clear Output
             </button>
           </div>
@@ -297,7 +438,9 @@ function App() {
           <div className="shortcut-list">
             <span><kbd>Ctrl</kbd> + <kbd>Enter</kbd> Run validation</span>
             <span><kbd>Ctrl</kbd> + <kbd>S</kbd> Save code</span>
-            <span><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> Load code</span>
+            <span>
+              <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> Load code
+            </span>
           </div>
         </section>
       </main>

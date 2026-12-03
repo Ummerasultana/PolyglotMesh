@@ -206,6 +206,56 @@ button, select {
   font-size: 12px;
 }
 
+.template-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 13px;
+  background: #f5f7fc;
+  border: 1px solid #e2e7f0;
+  border-radius: 9px;
+  padding: 13px;
+  margin: 3px 0 14px;
+}
+
+.template-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-right: auto;
+}
+
+.template-info strong {
+  color: #26364d;
+  font-size: 13px;
+}
+
+.template-info span {
+  color: #78869b;
+  font-size: 11px;
+}
+
+.template-select {
+  border: 1px solid #d8dfeb;
+  border-radius: 6px;
+  background: white;
+  color: #26364d;
+  padding: 9px 12px;
+  min-width: 165px;
+  cursor: pointer;
+}
+
+.reset-code-button {
+  background: #fff0ed;
+  border: 1px solid #f3d4ce;
+  border-radius: 6px;
+  padding: 9px 12px;
+  color: #c65a49;
+  font-size: 12px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
 .editor-box {
   width: 100%;
   overflow: hidden;
@@ -242,7 +292,8 @@ button, select {
 
 .action-buttons button:hover,
 .clear-output-button:hover,
-.reset-button:hover {
+.reset-button:hover,
+.reset-code-button:hover {
   opacity: 0.85;
   transform: translateY(-1px);
 }
@@ -382,6 +433,19 @@ kbd {
   .output-heading {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .template-bar {
+    align-items: stretch;
+  }
+
+  .template-info {
+    width: 100%;
+  }
+
+  .template-select,
+  .reset-code-button {
+    width: 100%;
   }
 
   .action-buttons button {
