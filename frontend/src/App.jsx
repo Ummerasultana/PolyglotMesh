@@ -18,7 +18,6 @@ const templates = {
     "Hello World": 'print("Hello, World!")',
     "Variables": `name = "PolyglotMesh"
 age = 20
-
 print("Name:", name)
 print("Age:", age)`,
     "For Loop": `for i in range(1, 6):
@@ -34,12 +33,10 @@ if number > 0:
 else:
     print("Not positive")`
   },
-
   javascript: {
     "Hello World": 'console.log("Hello, World!");',
     "Variables": `let name = "PolyglotMesh";
 let age = 20;
-
 console.log("Name:", name);
 console.log("Age:", age);`,
     "For Loop": `for (let i = 1; i <= 5; i++) {
@@ -48,7 +45,6 @@ console.log("Age:", age);`,
     "Function": `function greet(name) {
     console.log("Hello " + name);
 }
-
 greet("PolyglotMesh");`,
     "If Else": `let number = 10;
 
@@ -58,7 +54,6 @@ if (number > 0) {
     console.log("Not positive");
 }`
   },
-
   java: {
     "Hello World": `public class Main {
     public static void main(String[] args) {
@@ -69,7 +64,6 @@ if (number > 0) {
     public static void main(String[] args) {
         String name = "PolyglotMesh";
         int age = 20;
-
         System.out.println(name);
         System.out.println(age);
     }
@@ -85,7 +79,6 @@ if (number > 0) {
     static void greet(String name) {
         System.out.println("Hello " + name);
     }
-
     public static void main(String[] args) {
         greet("PolyglotMesh");
     }
@@ -93,7 +86,6 @@ if (number > 0) {
     "If Else": `public class Main {
     public static void main(String[] args) {
         int number = 10;
-
         if (number > 0) {
             System.out.println("Positive number");
         } else {
@@ -121,7 +113,19 @@ function App() {
     localStorage.getItem("polyglotmesh-theme") || "vs-dark"
   );
 
+  const [history, setHistory] = useState(() => {
+    try {
+      return JSON.parse(
+        localStorage.getItem("polyglotmesh-history") || "[]"
+      );
+    } catch {
+      return [];
+    }
+  });
+
   const code = codes[language];
+  const lineCount = code.split("\n").length;
+  const characterCount = code.length;
 
   const setCode = (newCode) => {
     setCodes((previous) => ({
@@ -130,17 +134,18 @@ function App() {
     }));
   };
 
-  const lineCount = code.split("\n").length;
-  const characterCount = code.length;
-
   useEffect(() => {
     localStorage.setItem("polyglotmesh-theme", theme);
   }, [theme]);
 
+  useEffect(() => {
+    localStorage.setItem("polyglotmesh-history", JSON.stringify(history));
+  }, [history]);
+
   const handleTemplateChange = (templateName) => {
     setSelectedTemplate(templateName);
 
-    if (templateName && templates[language][templateName]) {
+    if (templateName) {
       setCode(templates[language][templateName]);
       setOutput(templateName + " template loaded successfully!");
       setStatus("Template Loaded");
@@ -165,11 +170,10 @@ function App() {
     }
 
     setOutput(
-      "Code validation successful!\n\n" +
-      "Language: " + language.toUpperCase() +
+      "Code validation successful!\n\nLanguage: " +
+      language.toUpperCase() +
       "\nYour code is ready for backend execution."
     );
-
     setStatus("Validated");
     setExecutionTime(null);
   };
@@ -190,7 +194,17 @@ function App() {
 
   const handleSave = () => {
     localStorage.setItem("polyglotmesh-" + language, code);
-    setOutput("Your " + language + " code has been saved successfully.");
+
+    const newEntry = {
+      id: Date.now(),
+      language: language,
+      code: code,
+      savedAt: new Date().toLocaleString()
+    };
+
+    setHistory((previous) => [newEntry, ...previous].slice(0, 5));
+
+    setOutput("Code saved successfully and added to Recent Code History.");
     setStatus("Saved");
   };
 
@@ -206,6 +220,26 @@ function App() {
       setOutput("No saved code found for " + language + ".");
       setStatus("Not Found");
     }
+  };
+
+  const restoreHistory = (entry) => {
+    setLanguage(entry.language);
+    setCodes((previous) => ({
+      ...previous,
+      [entry.language]: entry.code
+    }));
+    setSelectedTemplate("");
+    setOutput("Previous " + entry.language + " version restored.");
+    setStatus("History Restored");
+    setExecutionTime(null);
+  };
+
+  const deleteHistory = (id) => {
+    setHistory((previous) =>
+      previous.filter((entry) => entry.id !== id)
+    );
+    setOutput("History entry deleted.");
+    setStatus("Ready");
   };
 
   const resetSettings = () => {
@@ -240,10 +274,7 @@ function App() {
     };
 
     window.addEventListener("keydown", handleKeyboard);
-
-    return () => {
-      window.removeEventListener("keydown", handleKeyboard);
-    };
+    return () => window.removeEventListener("keydown", handleKeyboard);
   });
 
   return (
@@ -256,7 +287,6 @@ function App() {
             <p>Multi-Language Runtime Sandbox</p>
           </div>
         </div>
-
         <div className="header-status">
           <span className="status-dot"></span>
           Frontend Ready
@@ -372,10 +402,7 @@ function App() {
               ))}
             </select>
 
-            <button
-              className="reset-code-button"
-              onClick={handleResetCode}
-            >
+            <button className="reset-code-button" onClick={handleResetCode}>
               ↺ Reset Code
             </button>
           </div>
@@ -410,6 +437,52 @@ function App() {
               Clear Editor
             </button>
           </div>
+        </section>
+
+        <section className="history-section">
+          <div className="history-heading">
+            <div>
+              <h2>Recent Code History</h2>
+              <p>Your last 5 saved programs</p>
+            </div>
+            <span className="history-count">{history.length} / 5</span>
+          </div>
+
+          {history.length === 0 ? (
+            <div className="empty-history">
+              <p>No saved history yet.</p>
+              <span>Click Save Code to add your first entry.</span>
+            </div>
+          ) : (
+            <div className="history-list">
+              {history.map((entry) => (
+                <div className="history-item" key={entry.id}>
+                  <div className="history-details">
+                    <strong>
+                      {entry.language.charAt(0).toUpperCase() +
+                        entry.language.slice(1)} Program
+                    </strong>
+                    <span>{entry.savedAt}</span>
+                  </div>
+
+                  <div className="history-actions">
+                    <button
+                      className="restore-button"
+                      onClick={() => restoreHistory(entry)}
+                    >
+                      Restore
+                    </button>
+                    <button
+                      className="delete-history-button"
+                      onClick={() => deleteHistory(entry.id)}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
 
         <section className="output-section">

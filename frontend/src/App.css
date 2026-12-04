@@ -101,6 +101,7 @@ button, select {
 }
 
 .workspace,
+.history-section,
 .output-section,
 .shortcuts-section {
   background: white;
@@ -111,7 +112,8 @@ button, select {
 }
 
 .workspace-heading,
-.output-heading {
+.output-heading,
+.history-heading {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -119,13 +121,15 @@ button, select {
 }
 
 .workspace-heading h2,
-.output-heading h2 {
+.output-heading h2,
+.history-heading h2 {
   margin: 0;
   font-size: 20px;
 }
 
 .workspace-heading p,
-.output-heading p {
+.output-heading p,
+.history-heading p {
   color: #758196;
   font-size: 13px;
   margin: 7px 0 0;
@@ -318,6 +322,103 @@ button, select {
   color: #c65a49;
 }
 
+/* Recent Code History */
+
+.history-count {
+  background: #edf1ff;
+  color: #4568bd;
+  border-radius: 20px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.empty-history {
+  background: #f7f9fc;
+  border: 1px dashed #d5deeb;
+  border-radius: 9px;
+  text-align: center;
+  padding: 25px 12px;
+  margin-top: 18px;
+}
+
+.empty-history p {
+  margin: 0 0 7px;
+  font-weight: bold;
+  color: #536176;
+}
+
+.empty-history span {
+  color: #8995a8;
+  font-size: 12px;
+}
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 14px;
+  background: #f7f9fc;
+  border: 1px solid #e5eaf2;
+  border-radius: 9px;
+}
+
+.history-details {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.history-details strong {
+  color: #26364d;
+  font-size: 13px;
+}
+
+.history-details span {
+  color: #8490a2;
+  font-size: 11px;
+}
+
+.history-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.restore-button,
+.delete-history-button {
+  border: none;
+  border-radius: 6px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.restore-button {
+  background: #e6efff;
+  color: #3568d4;
+}
+
+.delete-history-button {
+  background: #fff0ed;
+  color: #c65a49;
+}
+
+.restore-button:hover,
+.delete-history-button:hover {
+  opacity: 0.8;
+}
+
 .clear-output-button {
   background: #edf1f7;
   color: #52647e;
@@ -420,6 +521,7 @@ kbd {
   }
 
   .workspace,
+  .history-section,
   .output-section,
   .shortcuts-section {
     padding: 15px;
@@ -452,6 +554,11 @@ kbd {
     flex: 1 1 40%;
   }
 
+  .history-item {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
   .app-footer {
     flex-direction: column;
   }
@@ -477,5 +584,13 @@ kbd {
 
   .editor-info {
     gap: 10px;
+  }
+
+  .history-actions {
+    width: 100%;
+  }
+
+  .history-actions button {
+    flex: 1;
   }
 }
