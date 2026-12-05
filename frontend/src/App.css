@@ -9,7 +9,8 @@ body {
   color: #202b3c;
 }
 
-button, select {
+button,
+select {
   font: inherit;
 }
 
@@ -276,14 +277,16 @@ button, select {
   font-size: 12px;
 }
 
-.action-buttons {
+.action-buttons,
+.file-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 10px;
+  margin-top: 12px;
 }
 
 .action-buttons button,
+.file-actions button,
 .clear-output-button {
   border: none;
   border-radius: 7px;
@@ -295,6 +298,7 @@ button, select {
 }
 
 .action-buttons button:hover,
+.file-actions button:hover,
 .clear-output-button:hover,
 .reset-button:hover,
 .reset-code-button:hover {
@@ -320,6 +324,18 @@ button, select {
 .clear-button {
   background: #fff0ed;
   color: #c65a49;
+}
+
+/* Download and Copy Code */
+
+.download-button {
+  background: #e7f5ed;
+  color: #21845a;
+}
+
+.copy-button {
+  background: #edf1ff;
+  color: #4568bd;
 }
 
 /* Recent Code History */
@@ -419,6 +435,8 @@ button, select {
   opacity: 0.8;
 }
 
+/* Output Console */
+
 .clear-output-button {
   background: #edf1f7;
   color: #52647e;
@@ -462,6 +480,8 @@ button, select {
   font-size: 11px;
 }
 
+/* Keyboard Shortcuts */
+
 .shortcuts-section h3 {
   margin: 0 0 15px;
   font-size: 16px;
@@ -484,6 +504,8 @@ kbd {
   font-family: inherit;
 }
 
+/* Footer */
+
 .app-footer {
   background: #17243a;
   color: #d3deed;
@@ -501,6 +523,8 @@ kbd {
 .app-footer span {
   color: #9eafc9;
 }
+
+/* Responsive Design */
 
 @media (max-width: 700px) {
   .app-header {
@@ -550,7 +574,8 @@ kbd {
     width: 100%;
   }
 
-  .action-buttons button {
+  .action-buttons button,
+  .file-actions button {
     flex: 1 1 40%;
   }
 

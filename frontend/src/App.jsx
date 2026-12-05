@@ -33,6 +33,7 @@ if number > 0:
 else:
     print("Not positive")`
   },
+
   javascript: {
     "Hello World": 'console.log("Hello, World!");',
     "Variables": `let name = "PolyglotMesh";
@@ -54,6 +55,7 @@ if (number > 0) {
     console.log("Not positive");
 }`
   },
+
   java: {
     "Hello World": `public class Main {
     public static void main(String[] args) {
@@ -139,7 +141,10 @@ function App() {
   }, [theme]);
 
   useEffect(() => {
-    localStorage.setItem("polyglotmesh-history", JSON.stringify(history));
+    localStorage.setItem(
+      "polyglotmesh-history",
+      JSON.stringify(history)
+    );
   }, [history]);
 
   const handleTemplateChange = (templateName) => {
@@ -197,8 +202,8 @@ function App() {
 
     const newEntry = {
       id: Date.now(),
-      language: language,
-      code: code,
+      language,
+      code,
       savedAt: new Date().toLocaleString()
     };
 
@@ -242,6 +247,64 @@ function App() {
     setStatus("Ready");
   };
 
+  // Download the current program as a source-code file
+  const handleDownload = () => {
+    if (!code.trim()) {
+      setOutput("There is no code to download. Please write some code first.");
+      setStatus("Error");
+      return;
+    }
+
+    const extensions = {
+      python: "py",
+      javascript: "js",
+      java: "java"
+    };
+
+    const fileName =
+      language === "java"
+        ? "Main.java"
+        : "polyglotmesh_script." + extensions[language];
+
+    const blob = new Blob([code], {
+      type: "text/plain;charset=utf-8"
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    URL.revokeObjectURL(url);
+
+    setOutput("Your code has been downloaded as " + fileName);
+    setStatus("Downloaded");
+  };
+
+  // Copy the current program to the clipboard
+  const handleCopy = async () => {
+    if (!code.trim()) {
+      setOutput("There is no code to copy.");
+      setStatus("Error");
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(code);
+      setOutput("Code copied to clipboard successfully!");
+      setStatus("Copied");
+    } catch {
+      setOutput(
+        "Unable to copy automatically. Please select and copy the code manually."
+      );
+      setStatus("Copy Failed");
+    }
+  };
+
   const resetSettings = () => {
     setFontSize(14);
     setWordWrap("on");
@@ -274,7 +337,10 @@ function App() {
     };
 
     window.addEventListener("keydown", handleKeyboard);
-    return () => window.removeEventListener("keydown", handleKeyboard);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyboard);
+    };
   });
 
   return (
@@ -287,6 +353,7 @@ function App() {
             <p>Multi-Language Runtime Sandbox</p>
           </div>
         </div>
+
         <div className="header-status">
           <span className="status-dot"></span>
           Frontend Ready
@@ -435,6 +502,15 @@ function App() {
             </button>
             <button className="clear-button" onClick={handleClear}>
               Clear Editor
+            </button>
+          </div>
+
+          <div className="file-actions">
+            <button className="download-button" onClick={handleDownload}>
+              ↓ Download Code
+            </button>
+            <button className="copy-button" onClick={handleCopy}>
+              Copy Code
             </button>
           </div>
         </section>
