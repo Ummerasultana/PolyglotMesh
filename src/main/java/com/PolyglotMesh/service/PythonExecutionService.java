@@ -5,6 +5,7 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.graalvm.polyglot.Context;
 import org.graalvm.polyglot.Engine;
+import org.graalvm.polyglot.HostAccess;
 import org.graalvm.polyglot.PolyglotException;
 import org.graalvm.polyglot.ResourceLimits;
 import org.springframework.stereotype.Service;
@@ -25,7 +26,7 @@ public class PythonExecutionService {
     public void warmUpPython() {
         try (Context context = Context.newBuilder("python")
                 .engine(engine)
-                .allowHostAccess(org.graalvm.polyglot.HostAccess.NONE)
+                .allowHostAccess(HostAccess.NONE)
                 .allowHostClassLookup(className -> false)
                 .allowIO(false)
                 .allowNativeAccess(false)
@@ -40,7 +41,8 @@ public class PythonExecutionService {
 
         long startTime = System.currentTimeMillis();
 
-        ExecutorService executor = Executors.newSingleThreadExecutor();
+        ExecutorService executor =
+                Executors.newSingleThreadExecutor();
 
         try {
 
@@ -56,45 +58,40 @@ public class PythonExecutionService {
                 PrintStream printStream =
                         new PrintStream(outputStream);
 
-                try {
+                try (Context context = Context.newBuilder("python")
+                        .engine(engine)
+                        .out(printStream)
+                        .err(printStream)
+                        .allowHostAccess(HostAccess.NONE)
+                        .allowHostClassLookup(className -> false)
+                        .allowIO(false)
+                        .allowNativeAccess(false)
+                        .allowCreateThread(false)
+                        .resourceLimits(limits)
+                        .build()) {
 
-                    try (Context context = Context.newBuilder("python")
-                            .engine(engine)
-                            .out(printStream)
-                            .err(printStream)
-                            .allowHostAccess(
-                                    org.graalvm.polyglot.HostAccess.NONE
-                            )
-                            .allowHostClassLookup(
-                                    className -> false
-                            )
-                            .allowIO(false)
-                            .allowNativeAccess(false)
-                            .allowCreateThread(false)
-                            .resourceLimits(limits)
-                            .build()) {
+                    var result = context.eval("python", code);
 
-                        var result = context.eval("python", code);
+                    printStream.flush();
 
-                        String printedOutput =
-                                outputStream.toString().trim();
+                    String printedOutput =
+                            outputStream.toString().trim();
 
-                        if (!printedOutput.isEmpty()) {
-                            return printedOutput;
-                        }
-
-                        if (result != null && !result.isNull()) {
-
-                            String resultText = result.toString();
-
-                            if (!resultText.equals(
-                                    "<module '__main__'>")) {
-                                return resultText;
-                            }
-                        }
-
-                        return "";
+                    if (!printedOutput.isEmpty()) {
+                        return printedOutput;
                     }
+
+                    if (result != null && !result.isNull()) {
+
+                        String resultText = result.toString();
+
+                        if (!resultText.equals(
+                                "<module '__main__'>")) {
+                            return resultText;
+                        }
+                    }
+
+                    return "";
 
                 } catch (PolyglotException e) {
 

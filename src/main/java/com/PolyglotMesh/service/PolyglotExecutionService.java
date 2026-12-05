@@ -2,11 +2,17 @@ package com.PolyglotMesh.service;
 
 import com.PolyglotMesh.dto.ExecutionResponse;
 import org.graalvm.polyglot.Context;
+import org.graalvm.polyglot.HostAccess;
 import org.graalvm.polyglot.PolyglotException;
 import org.graalvm.polyglot.ResourceLimits;
 import org.graalvm.polyglot.Value;
+import org.graalvm.polyglot.proxy.ProxyExecutable;
+import org.graalvm.polyglot.proxy.ProxyObject;
 import org.springframework.stereotype.Service;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.StringJoiner;
 import java.util.concurrent.*;
 
 @Service
@@ -19,7 +25,8 @@ public class PolyglotExecutionService {
 
         long startTime = System.currentTimeMillis();
 
-        ExecutorService executor = Executors.newSingleThreadExecutor();
+        ExecutorService executor =
+                Executors.newSingleThreadExecutor();
 
         try {
 
@@ -29,45 +36,98 @@ public class PolyglotExecutionService {
                         .statementLimit(STATEMENT_LIMIT, null)
                         .build();
 
-                try {
+                StringBuilder capturedOutput = new StringBuilder();
 
-                    try (Context context = Context.newBuilder("js")
-                            .allowHostAccess(org.graalvm.polyglot.HostAccess.NONE)
-                            .allowHostClassLookup(className -> false)
-                            .allowIO(false)
-                            .allowNativeAccess(false)
-                            .allowCreateThread(false)
-                            .resourceLimits(limits)
-                            .build()) {
+                try (Context context = Context.newBuilder("js")
+                        .allowHostAccess(HostAccess.NONE)
+                        .allowHostClassLookup(className -> false)
+                        .allowIO(false)
+                        .allowNativeAccess(false)
+                        .allowCreateThread(false)
+                        .resourceLimits(limits)
+                        .build()) {
 
-                        Value result = context.eval("js", code);
+                    // Create a restricted console object
+                    Map<String, Object> consoleMethods = new HashMap<>();
 
-                        return result.toString();
+                    ProxyExecutable logger = args -> {
+
+                        StringJoiner line = new StringJoiner(" ");
+
+                        for (Value arg : args) {
+                            if (arg.isString()) {
+                                line.add(arg.asString());
+                            } else if (arg.isNumber()) {
+                                line.add(arg.toString());
+                            } else if (arg.isBoolean()) {
+                                line.add(String.valueOf(arg.asBoolean()));
+                            } else if (arg.isNull()) {
+                                line.add("null");
+                            } else {
+                                line.add(arg.toString());
+                            }
+                        }
+
+                        capturedOutput.append(line)
+                                .append(System.lineSeparator());
+
+                        return null;
+                    };
+
+                    consoleMethods.put("log", logger);
+                    consoleMethods.put("info", logger);
+                    consoleMethods.put("warn", logger);
+                    consoleMethods.put("error", logger);
+
+                    ProxyObject console =
+                            ProxyObject.fromMap(consoleMethods);
+
+                    context.getBindings("js")
+                            .putMember("console", console);
+
+                    // Execute JavaScript
+                    Value result = context.eval("js", code);
+
+                    String resultText = "";
+
+                    if (!result.isNull()
+                            && !"undefined".equals(result.toString())) {
+
+                        resultText = result.toString();
                     }
 
-                } catch (PolyglotException e) {
+                    // Combine console output and final expression
+                    StringBuilder finalOutput =
+                            new StringBuilder(capturedOutput);
 
-                    if (e.isResourceExhausted() || e.isCancelled()) {
-                        throw new RuntimeException("Resource limit exceeded.");
+                    if (!resultText.isEmpty()) {
+
+                        if (finalOutput.length() > 0) {
+                            finalOutput.append(System.lineSeparator());
+                        }
+
+                        finalOutput.append(resultText);
                     }
 
-                    throw new RuntimeException(e.getMessage());
-
-                } catch (Exception e) {
-
-                    throw new RuntimeException(e.getMessage());
+                    return finalOutput.toString();
                 }
+
             });
 
-            String output = future.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            String output = future.get(
+                    TIMEOUT_SECONDS,
+                    TimeUnit.SECONDS
+            );
 
-            long duration = System.currentTimeMillis() - startTime;
+            long duration =
+                    System.currentTimeMillis() - startTime;
 
             return new ExecutionResponse(output, null, duration);
 
         } catch (TimeoutException e) {
 
-            long duration = System.currentTimeMillis() - startTime;
+            long duration =
+                    System.currentTimeMillis() - startTime;
 
             return new ExecutionResponse(
                     null,
@@ -79,7 +139,8 @@ public class PolyglotExecutionService {
 
             Thread.currentThread().interrupt();
 
-            long duration = System.currentTimeMillis() - startTime;
+            long duration =
+                    System.currentTimeMillis() - startTime;
 
             return new ExecutionResponse(
                     null,
@@ -89,13 +150,16 @@ public class PolyglotExecutionService {
 
         } catch (ExecutionException e) {
 
-            long duration = System.currentTimeMillis() - startTime;
+            long duration =
+                    System.currentTimeMillis() - startTime;
 
             Throwable cause = e.getCause();
 
             return new ExecutionResponse(
                     null,
-                    cause != null ? cause.getMessage() : "Execution failed.",
+                    cause != null
+                            ? cause.getMessage()
+                            : "Execution failed.",
                     duration
             );
 

@@ -47,30 +47,46 @@ function App() {
     setMessage("");
   };
 
-  const runCode = async () => {
-    setLoading(true);
+const runCode = async () => {
+
+  if (!code.trim()) {
     setOutput("");
-    setError("");
+    setError("Please enter some code before executing.");
     setDuration(null);
-    setMessage("");
+    return;
+  }
 
-    try {
-      const response = await axios.post(
-        `${API}/api/execute/${language}`,
-        code,
-        { headers: { "Content-Type": "text/plain" } }
-      );
+  setLoading(true);
+  setOutput("");
+  setError("");
+  setDuration(null);
+  setMessage("");
 
-      setOutput(response.data.output || "");
-      setError(response.data.error || "");
-      setDuration(response.data.durationMs);
-    } catch (err) {
-      setError(getErrorMessage(err, "Failed to connect to backend."));
-    } finally {
-      setLoading(false);
-    }
-  };
+  try {
+    const response = await axios.post(
+      `${API}/api/execute/${language}`,
+      code,
+      {
+        headers: {
+          "Content-Type": "text/plain"
+        }
+      }
+    );
 
+    setOutput(response.data.output || "");
+    setError(response.data.error || "");
+    setDuration(response.data.durationMs);
+
+  } catch (err) {
+
+    setError(
+      getErrorMessage(err, "Failed to connect to backend.")
+    );
+
+  } finally {
+    setLoading(false);
+  }
+};
   const saveScript = async () => {
     if (!scriptName.trim() || !code.trim()) {
       setMessage("Please enter a script name and code.");
