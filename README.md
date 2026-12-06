@@ -1,370 +1,277 @@
-# PolyglotMesh
 
+# PolyglotMesh
 ### GraalVM Multi-Language Runtime Sandbox
 
-PolyglotMesh is a secure multi-language code execution platform built using **GraalVM Polyglot** and **Spring Boot**. It provides an isolated environment for executing code in supported programming languages while applying security and resource restrictions to prevent unauthorized host access and uncontrolled resource consumption.
+PolyglotMesh is a multi-language code execution platform built using GraalVM Polyglot, Spring Boot, React, and MySQL.
 
-The project combines **multi-language execution, sandbox security, script persistence, REST APIs, and automated security testing** into a single backend platform.
+It provides a platform to execute JavaScript and Python code inside restricted GraalVM contexts, manage saved scripts, and protect execution against unauthorized host access and excessive resource consumption.
 
----
+## Features
 
-## 🚀 Features
-
-- Multi-language code execution using GraalVM Polyglot
 - JavaScript execution using GraalJS
 - Python execution using GraalPy
-- Restricted host access
-- Host class lookup disabled
-- File and IO access disabled
+- Restricted GraalVM execution contexts
+- Host access and host class lookup restrictions
+- File and IO access restrictions
 - Native access disabled
 - Guest thread creation disabled
-- Execution timeout protection
 - Statement-based resource limits
-- Controlled runtime error handling
-- Script persistence using MySQL
-- CRUD APIs for saved scripts
-- REST APIs for code execution
-- Automated JUnit security tests
-- Maven-based build and dependency management
+- Execution timeout protection
+- JavaScript console output capture
+- Controlled error handling
+- Script CRUD operations
+- MySQL-based script persistence
+- Saved script execution
+- Java-to-Python HashMap data exchange
+- REST API integration
+- React-based interactive dashboard
+- Automated JUnit testing
 
----
-
-## 🏗️ Technology Stack
+## Technology Stack
 
 | Technology | Purpose |
 |---|---|
 | Java 25 | Backend development |
-| Spring Boot 3.5.16 | Application framework |
-| Spring WebFlux | REST API layer |
-| Spring Data JPA | Database persistence |
-| MySQL | Script storage |
+| Spring Boot 3.5.16 | Backend framework |
+| Spring WebFlux | REST API and CORS configuration |
+| Spring Data JPA | Database operations |
+| MySQL | Script persistence |
 | GraalVM Polyglot | Multi-language execution |
-| GraalJS | JavaScript execution |
-| GraalPy | Python execution |
-| Maven | Build and dependency management |
+| GraalJS | JavaScript runtime |
+| GraalPy | Python runtime |
+| React | Frontend |
+| Vite | Frontend build tool |
+| Axios | API communication |
+| Maven | Backend build management |
 | JUnit 5 | Automated testing |
-| Git & GitHub | Version control |
+| Git and GitHub | Version control |
 
----
-
-## 📁 Project Structure
+## Project Structure
 
 ```text
-PolyglotMesh
+PolyglotMesh/
 │
-├── src
-│   ├── main
-│   │   └── java
-│   │       └── com
-│   │           └── PolyglotMesh
-│   │               │
-│   │               ├── controller
-│   │               │   ├── ScriptController.java
-│   │               │   ├── ExecutionController.java
-│   │               │   └── PythonExecutionController.java
-│   │               │
-│   │               ├── entity
-│   │               │   └── Script.java
-│   │               │
-│   │               ├── repository
-│   │               │   └── ScriptRepository.java
-│   │               │
-│   │               ├── service
-│   │               │   ├── ScriptService.java
-│   │               │   ├── PolyglotExecutionService.java
-│   │               │   └── PythonExecutionService.java
-│   │               │
-│   │               └── PolyglotMeshApplication.java
+├── src/
+│   ├── main/
+│   │   ├── java/com/PolyglotMesh/
+│   │   │   ├── config/
+│   │   │   ├── controller/
+│   │   │   ├── dto/
+│   │   │   ├── entity/
+│   │   │   ├── repository/
+│   │   │   └── service/
+│   │   │
+│   │   └── resources/
 │   │
-│   └── test
-│       └── java
-│           └── com
-│               └── PolyglotMesh
-│                   └── service
-│                       └── PolyglotExecutionServiceTest.java
+│   └── test/
+│       └── java/com/PolyglotMesh/service/
+│
+├── frontend/
+│   ├── src/
+│   │   ├── App.jsx
+│   │   └── App.css
+│   ├── package.json
+│   └── vite.config.js
 │
 ├── pom.xml
 └── README.md
 ```
 
----
+## Sandbox Security
 
-# 🔐 Sandbox Security
+PolyglotMesh executes guest code inside restricted GraalVM contexts.
 
-PolyglotMesh executes user-provided code inside restricted GraalVM contexts.
-
-The execution environment applies the following security restrictions.
+The execution environment uses the following restrictions:
 
 ### Host Access
 
-Host access is disabled:
-
 ```java
-.allowHostAccess(org.graalvm.polyglot.HostAccess.NONE)
+.allowHostAccess(HostAccess.NONE)
 ```
 
-This prevents guest code from directly accessing Java host objects.
+Prevents guest programs from directly accessing Java host objects.
 
 ### Host Class Lookup
-
-Host class lookup is disabled:
 
 ```java
 .allowHostClassLookup(className -> false)
 ```
 
-This prevents guest code from loading Java classes.
-
-For example:
-
-```javascript
-Java.type('java.lang.System')
-```
-
-is blocked.
+Prevents guest programs from loading Java host classes.
 
 ### File and IO Access
-
-File and IO access are disabled:
 
 ```java
 .allowIO(false)
 ```
 
-This prevents guest programs from directly accessing the host filesystem and other IO resources.
+Disables guest access to host filesystem and IO resources.
 
 ### Native Access
-
-Native access is disabled:
 
 ```java
 .allowNativeAccess(false)
 ```
 
-### Guest Thread Creation
+Disables native access.
 
-Guest-created threads are disabled:
+### Guest Thread Creation
 
 ```java
 .allowCreateThread(false)
 ```
 
-These restrictions follow a least-privilege approach for executing untrusted guest code.
+Prevents guest programs from creating additional threads.
 
----
+These restrictions implement a least-privilege approach to guest code execution.
 
-# ⏱️ Resource Protection
+## Resource Protection
 
-PolyglotMesh includes protection against programs that consume excessive resources.
+### Statement Limit
 
-## Statement Limit
+The execution context uses GraalVM ResourceLimits.
 
-A statement execution limit is configured using GraalVM `ResourceLimits`.
-
-Current limit:
+Configured limit:
 
 ```text
 1,000,000 statements
 ```
 
-For example:
+Excessive statement execution is stopped by the resource limit.
 
-```javascript
-while (true) {}
-```
+### Execution Timeout
 
-is stopped when the configured resource limit is reached.
-
-The API returns:
-
-```text
-Execution error: Resource limit exceeded.
-```
-
-## Execution Timeout
-
-A maximum execution time of:
+The execution services apply a maximum execution time of approximately:
 
 ```text
 5 seconds
 ```
 
-is applied using Java's `ExecutorService` and `Future`.
+Java ExecutorService and Future are used to manage execution timeouts.
 
-This provides an additional layer of protection against long-running code.
+## Script Persistence
 
----
+Scripts are stored in MySQL through Spring Data JPA.
 
-# 💾 Script Persistence
+Each script contains:
 
-PolyglotMesh supports storing scripts in a MySQL database.
+- id
+- name
+- language
+- code
+- createdAt
+- updatedAt
 
-The `Script` entity contains:
+Supported script languages:
 
-```text
-id
-name
-language
-code
-createdAt
-updatedAt
-```
+- JavaScript
+- Python
 
-The database table is automatically managed through Spring Data JPA and Hibernate.
+Saved scripts can be created, viewed, updated, deleted, and executed.
 
----
+## REST API Endpoints
 
-# 🌐 REST API
+### Script Management
 
-## Script APIs
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/scripts` | Create a script |
+| GET | `/api/scripts` | Get all scripts |
+| GET | `/api/scripts/{id}` | Get script by ID |
+| PUT | `/api/scripts/{id}` | Update a script |
+| DELETE | `/api/scripts/{id}` | Delete a script |
+| POST | `/api/scripts/{id}/execute` | Execute a saved script |
 
-### Create Script
+### Code Execution
 
-```http
-POST /api/scripts
-```
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/execute/javascript` | Execute JavaScript |
+| POST | `/api/execute/python` | Execute Python |
+| POST | `/api/data-exchange` | Java-to-Python data exchange |
 
-Example request:
+### JavaScript Example
 
-```json
-{
-  "name": "Hello Python",
-  "language": "python",
-  "code": "print(\"Hello from PolyglotMesh!\")"
-}
-```
-
-### Get All Scripts
-
-```http
-GET /api/scripts
-```
-
-### Get Script by ID
-
-```http
-GET /api/scripts/{id}
-```
-
-### Update Script
-
-```http
-PUT /api/scripts/{id}
-```
-
-Example:
-
-```json
-{
-  "name": "Updated Script",
-  "language": "javascript",
-  "code": "10 * 5"
-}
-```
-
-### Delete Script
-
-```http
-DELETE /api/scripts/{id}
-```
-
----
-
-# ▶️ Code Execution APIs
-
-## JavaScript
+Request:
 
 ```http
 POST /api/execute/javascript
+Content-Type: text/plain
 ```
 
-Example:
+Body:
 
-```text
-10 * 5
+```javascript
+console.log("Hello PolyglotMesh!");
+10 + 20
 ```
 
-Response:
+### Python Example
 
-```text
-50
-```
-
-## Python
+Request:
 
 ```http
 POST /api/execute/python
+Content-Type: text/plain
 ```
 
-Example:
+Body:
 
 ```python
-10 * 5
+print("Hello PolyglotMesh!")
+print(10 + 20)
 ```
 
-Expected result:
+### Java-to-Python Data Exchange
 
-```text
-50
+Endpoint:
+
+```http
+POST /api/data-exchange
 ```
 
----
+Example response:
 
-# 🧪 Testing
-
-PolyglotMesh includes automated tests for sandbox security and execution behavior.
-
-Current tests include:
-
-- Normal JavaScript execution
-- Host access restriction
-- File access restriction
-- Invalid JavaScript handling
-- Runtime error handling
-- Infinite-loop/resource-limit protection
-
-Tests are executed using Maven:
-
-```bash
-mvn test
+```json
+{
+  "score": 90,
+  "name": "Ummera"
+}
 ```
 
-Successful execution produces:
+## Frontend
 
-```text
-BUILD SUCCESS
-```
+The React dashboard provides:
 
----
+- Overview dashboard
+- JavaScript and Python playground
+- Code editor and execution result panels
+- Saved script management
+- Script loading and execution
+- Script update and deletion
+- Sandbox information
 
-# ⚙️ Setup and Installation
+The frontend communicates with the Spring Boot backend using Axios.
 
-## Prerequisites
+## Installation and Setup
 
-Install the following:
+### Prerequisites
 
 - JDK 25
 - Maven
 - MySQL
+- Node.js and npm
 - Git
 
----
-
-## 1. Clone the Repository
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/Ummerasultana/PolyglotMesh.git
-```
 
-Move into the project:
-
-```bash
 cd PolyglotMesh
 ```
 
----
-
-## 2. Configure MySQL
+### 2. Configure MySQL
 
 Create the database:
 
@@ -372,7 +279,7 @@ Create the database:
 CREATE DATABASE polyglotmesh;
 ```
 
-Update the database credentials in:
+Configure your database credentials in:
 
 ```text
 src/main/resources/application.properties
@@ -394,224 +301,204 @@ spring.jpa.properties.hibernate.format_sql=true
 server.port=8081
 ```
 
-Replace:
+Replace `YOUR_MYSQL_PASSWORD` with your local MySQL password.
 
-```text
-YOUR_MYSQL_PASSWORD
-```
+### 3. Run the Backend
 
-with your local MySQL password.
-
----
-
-## 3. Build the Project
-
-```bash
-mvn clean package -DskipTests
-```
-
----
-
-## 4. Run Tests
-
-```bash
-mvn test
-```
-
----
-
-## 5. Run the Application
+From the project root:
 
 ```bash
 mvn spring-boot:run
 ```
 
-The application runs on:
+Backend URL:
 
 ```text
 http://localhost:8081
 ```
 
----
+### 4. Run the Frontend
 
-# 🧪 Example Testing
+Open another terminal:
 
-## JavaScript Execution
+```bash
+cd frontend
 
-PowerShell:
+npm install
 
-```powershell
-Invoke-RestMethod `
-  -Uri "http://localhost:8081/api/execute/javascript" `
-  -Method POST `
-  -ContentType "text/plain" `
-  -Body "10 * 5"
+npm run dev
 ```
 
-Response:
+Frontend URL:
 
 ```text
-50
+http://localhost:5173
 ```
 
-## Infinite Loop Protection
+## Testing
 
-```powershell
-Invoke-RestMethod `
-  -Uri "http://localhost:8081/api/execute/javascript" `
-  -Method POST `
-  -ContentType "text/plain" `
-  -Body "while (true) {}"
+Automated backend tests are written using JUnit 5.
+
+The JavaScript execution tests cover:
+
+- Normal JavaScript execution
+- Host access restrictions
+- File access restrictions
+- Invalid JavaScript syntax
+- Runtime errors
+- Infinite-loop/resource-limit protection
+
+Python execution tests cover:
+
+- Normal Python execution
+- Python execution behavior
+- Error handling
+- Security and resource restrictions
+
+### Run Tests
+
+```bash
+mvn test
 ```
 
-Response:
+### Build Backend
 
-```text
-Execution error: Resource limit exceeded.
+```bash
+mvn package
 ```
 
-## Host Access Protection
+### Build Frontend
 
-```javascript
-Java.type('java.lang.System').getProperty('java.version')
+```bash
+cd frontend
+
+npm run build
 ```
 
-Host access is blocked by the sandbox.
+Latest verification:
 
----
+- Backend JUnit tests: 12 passed, 0 failed
+- Backend Maven package: BUILD SUCCESS
+- Frontend Vite production build: Successful
 
-# 🔄 Execution Flow
+## Execution Flow
 
 ```text
 User
-  │
-  ▼
-REST API
-  │
-  ▼
+  |
+  v
+React Frontend
+  |
+  v
+Spring Boot REST API
+  |
+  v
 Execution Controller
-  │
-  ▼
+  |
+  v
 Execution Service
-  │
-  ▼
-Create Restricted GraalVM Context
-  │
-  ├── Host Access Disabled
-  ├── Host Class Lookup Disabled
-  ├── IO Disabled
-  ├── Native Access Disabled
-  ├── Guest Threads Disabled
-  └── Resource Limits
-  │
-  ▼
+  |
+  v
+Restricted GraalVM Context
+  |
+  +-- Host Access Restrictions
+  +-- IO Restrictions
+  +-- Native Access Restrictions
+  +-- Thread Restrictions
+  +-- Resource Limits
+  |
+  v
 Execute Guest Code
-  │
-  ├── Successful Execution
-  │
-  └── Controlled Error / Resource Limit
-  │
-  ▼
-Return Result
+  |
+  v
+Return Execution Result
 ```
 
----
-
-# 🗄️ Persistence Flow
+## Persistence Flow
 
 ```text
-Client
-  │
-  ▼
+React Frontend
+  |
+  v
 Script REST API
-  │
-  ▼
+  |
+  v
 ScriptController
-  │
-  ▼
+  |
+  v
 ScriptService
-  │
-  ▼
+  |
+  v
 ScriptRepository
-  │
-  ▼
-MySQL
+  |
+  v
+MySQL Database
 ```
 
----
+## Security Approach
 
-# 🛡️ Security Approach
+PolyglotMesh follows a least-privilege sandboxing approach.
 
-PolyglotMesh follows a **least-privilege sandboxing approach**.
+The sandbox focuses on:
 
-The guest program receives only the capabilities required for language execution and does not receive unrestricted access to the Java host environment.
-
-The security layer focuses on:
-
-- Host isolation
-- File/IO restriction
-- Native access restriction
-- Thread restriction
-- Resource consumption limits
-- Execution timeout
+- Restricted Java host access
+- Host class lookup restrictions
+- File and IO restrictions
+- Native access restrictions
+- Guest thread restrictions
+- Statement execution limits
+- Execution timeout protection
 - Controlled exception handling
 
----
+**Note:** These restrictions provide runtime-level controls. They should not be considered a replacement for operating-system or container-level isolation when executing untrusted code in a production environment.
 
-# 📊 Current Implementation Status
+## Current Implementation Status
 
 | Component | Status |
 |---|---|
-| Spring Boot backend | ✅ Completed |
-| MySQL persistence | ✅ Completed |
-| Script CRUD APIs | ✅ Completed |
-| GraalVM Polyglot integration | ✅ Completed |
-| JavaScript execution | ✅ Completed |
-| JavaScript sandbox security | ✅ Completed |
-| Resource limits | ✅ Completed |
-| Execution timeout | ✅ Completed |
-| JUnit security tests | ✅ Completed |
-| GraalPy dependency | ✅ Added |
-| Python execution service | ✅ Implemented |
-| Python execution API | 🔄 Testing |
-| Extended Python testing | 🔄 In Progress |
-| Further QA and deployment validation | 🔄 In Progress |
+| Spring Boot backend | Completed |
+| React frontend | Completed |
+| MySQL persistence | Completed |
+| Script CRUD APIs | Completed |
+| JavaScript execution | Completed |
+| Python execution | Completed |
+| GraalVM integration | Completed |
+| Sandbox security restrictions | Implemented and tested |
+| Execution timeout | Implemented |
+| Statement limits | Implemented |
+| Java-to-Python data exchange | Tested |
+| Automated JUnit tests | 12 passed |
+| Backend Maven build | Successful |
+| Frontend production build | Successful |
+| Manual QA | Completed for tested scenarios |
 
----
-
-# 👥 Project Contribution
+## Project Contribution
 
 My contribution to PolyglotMesh focuses on:
 
-- Sandbox security
+- Sandbox security implementation
 - Restricted GraalVM execution contexts
-- Least-privilege host access
+- Host access and IO restrictions
 - Resource and execution safeguards
-- Script persistence using MySQL
+- MySQL script persistence
 - Script CRUD APIs
-- Security and execution testing
-- Python runtime integration
-- Build and deployment validation
+- JavaScript and Python execution testing
+- Automated JUnit testing
+- Manual quality assurance
+- Backend and frontend build verification
 
----
-
-# 🔮 Future Enhancements
-
-Potential future improvements include:
+## Future Enhancements
 
 - Additional language runtimes
-- Improved execution isolation
-- Memory/resource monitoring
+- Stronger process-level isolation
+- Memory usage monitoring and limits
 - Authentication and authorization
 - Execution history
 - Improved API response models
 - Container-based execution isolation
-- Native Image feasibility evaluation
 - Extended automated security testing
-- Frontend interface for script creation and execution
+- Deployment support
 
----
+## License
 
-# 📜 License
-
-This project is developed as an academic/team project for educational and experimental purposes.
+This project was developed as an academic and internship team project for educational and experimental purposes.

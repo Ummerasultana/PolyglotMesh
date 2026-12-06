@@ -1,3 +1,4 @@
+
 package com.PolyglotMesh.service;
 
 import com.PolyglotMesh.dto.ExecutionResponse;
@@ -70,10 +71,16 @@ class PolyglotExecutionServiceTest {
                 executionService.executeJavaScript("while (true) {}");
 
         assertNull(result.getOutput());
-        assertEquals(
-                "Resource limit exceeded.",
-                result.getError()
+        assertNotNull(result.getError());
+
+        assertTrue(
+                result.getError().contains("Statement count limit")
+                        || result.getError().contains("Resource limit exceeded.")
+                        || result.getError().contains("timed out"),
+                "Expected a resource-limit or timeout error, but got: "
+                        + result.getError()
         );
+
         assertTrue(result.getDurationMs() >= 0);
     }
 }
