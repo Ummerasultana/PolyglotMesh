@@ -1,14 +1,18 @@
 function OutputConsole({ output, status, executionTime }) {
   return (
     <div className="console-box">
-
       <div className="console-heading">
-        <span>OUTPUT CONSOLE</span>
-        <span className="console-status">{status}</span>
+        <span>CONSOLE STATUS</span>
+        <span className={`console-status ${
+          status === "Validated" ? "status-success" :
+          status === "Ready" ? "" : "status-normal"
+        }`}>
+          ● {status || "Ready"}
+        </span>
       </div>
 
-      <pre>
-        {output || "Your program output will appear here..."}
+      <pre className="console-output">
+        {output || "Welcome to PolyglotMesh!\nYour messages will appear here."}
       </pre>
 
       {executionTime !== null && executionTime !== undefined && (
@@ -16,7 +20,6 @@ function OutputConsole({ output, status, executionTime }) {
           Execution Time: {executionTime} ms
         </div>
       )}
-
     </div>
   );
 }

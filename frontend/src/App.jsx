@@ -1,230 +1,222 @@
-import { useEffect, useState } from "react";
+ import { useEffect, useState } from "react";
 import CodeEditor from "./components/CodeEditor";
 import OutputConsole from "./components/OutputConsole";
 import "./App.css";
 
-const starterCode = {
-  python: 'print("Hello from PolyglotMesh!")',
-  javascript: 'console.log("Hello from PolyglotMesh!");',
+const defaultCodes = {
+  python: 'print("Hello, PolyglotMesh!")',
+  javascript: 'console.log("Hello, PolyglotMesh!");',
   java: `public class Main {
     public static void main(String[] args) {
-        System.out.println("Hello from PolyglotMesh!");
+        System.out.println("Hello, PolyglotMesh!");
     }
 }`
 };
 
-const templates = {
-  python: {
-    "Hello World": 'print("Hello, World!")',
-    "Variables": `name = "PolyglotMesh"
-age = 20
-print("Name:", name)
-print("Age:", age)`,
-    "For Loop": `for i in range(1, 6):
-    print(i)`,
-    "Function": `def greet(name):
-    print("Hello", name)
+const languageNames = {
+  python: "Python",
+  javascript: "JavaScript",
+  java: "Java"
+};
 
-greet("PolyglotMesh")`,
-    "If Else": `number = 10
-
-if number > 0:
-    print("Positive number")
-else:
-    print("Not positive")`
-  },
-
-  javascript: {
-    "Hello World": 'console.log("Hello, World!");',
-    "Variables": `let name = "PolyglotMesh";
-let age = 20;
-console.log("Name:", name);
-console.log("Age:", age);`,
-    "For Loop": `for (let i = 1; i <= 5; i++) {
-    console.log(i);
-}`,
-    "Function": `function greet(name) {
-    console.log("Hello " + name);
-}
-greet("PolyglotMesh");`,
-    "If Else": `let number = 10;
-
-if (number > 0) {
-    console.log("Positive number");
-} else {
-    console.log("Not positive");
-}`
-  },
-
-  java: {
-    "Hello World": `public class Main {
-    public static void main(String[] args) {
-        System.out.println("Hello, World!");
-    }
-}`,
-    "Variables": `public class Main {
-    public static void main(String[] args) {
-        String name = "PolyglotMesh";
-        int age = 20;
-        System.out.println(name);
-        System.out.println(age);
-    }
-}`,
-    "For Loop": `public class Main {
-    public static void main(String[] args) {
-        for (int i = 1; i <= 5; i++) {
-            System.out.println(i);
-        }
-    }
-}`,
-    "Function": `public class Main {
-    static void greet(String name) {
-        System.out.println("Hello " + name);
-    }
-    public static void main(String[] args) {
-        greet("PolyglotMesh");
-    }
-}`,
-    "If Else": `public class Main {
-    public static void main(String[] args) {
-        int number = 10;
-        if (number > 0) {
-            System.out.println("Positive number");
-        } else {
-            System.out.println("Not positive");
-        }
-    }
-}`
-  }
+const extensions = {
+  python: "py",
+  javascript: "js",
+  java: "java"
 };
 
 function App() {
   const [language, setLanguage] = useState("python");
-  const [codes, setCodes] = useState(starterCode);
-  const [selectedTemplate, setSelectedTemplate] = useState("");
+  const [codes, setCodes] = useState(() => {
+    try {
+      return {
+        ...defaultCodes,
+        ...JSON.parse(localStorage.getItem("polyglotCodes") || "{}")
+      };
+    } catch {
+      return defaultCodes;
+    }
+  });
 
   const [output, setOutput] = useState("");
   const [status, setStatus] = useState("Ready");
   const [executionTime, setExecutionTime] = useState(null);
-
   const [fontSize, setFontSize] = useState(14);
   const [wordWrap, setWordWrap] = useState("on");
   const [minimap, setMinimap] = useState(false);
-
-  const [theme, setTheme] = useState(() =>
-    localStorage.getItem("polyglotmesh-theme") || "vs-dark"
+  const [theme, setTheme] = useState(
+    () => localStorage.getItem("polyglotTheme") || "vs-dark"
   );
-
   const [history, setHistory] = useState(() => {
     try {
-      return JSON.parse(
-        localStorage.getItem("polyglotmesh-history") || "[]"
-      );
+      return JSON.parse(localStorage.getItem("polyglotHistory") || "[]");
     } catch {
       return [];
     }
   });
 
   const code = codes[language];
-  const lineCount = code.split("\n").length;
-  const characterCount = code.length;
-
-  const setCode = (newCode) => {
-    setCodes((previous) => ({
-      ...previous,
-      [language]: newCode
-    }));
-  };
 
   useEffect(() => {
-    localStorage.setItem("polyglotmesh-theme", theme);
+    localStorage.setItem("polyglotCodes", JSON.stringify(codes));
+  }, [codes]);
+
+  useEffect(() => {
+    localStorage.setItem("polyglotTheme", theme);
   }, [theme]);
 
   useEffect(() => {
-    localStorage.setItem(
-      "polyglotmesh-history",
-      JSON.stringify(history)
-    );
+    localStorage.setItem("polyglotHistory", JSON.stringify(history));
   }, [history]);
 
-  const handleTemplateChange = (templateName) => {
-    setSelectedTemplate(templateName);
-
-    if (templateName) {
-      setCode(templates[language][templateName]);
-      setOutput(templateName + " template loaded successfully!");
-      setStatus("Template Loaded");
-      setExecutionTime(null);
-    }
+  const updateCode = (value) => {
+    setCodes((previous) => ({ ...previous, [language]: value }));
   };
 
-  const handleResetCode = () => {
-    setCode(starterCode[language]);
-    setSelectedTemplate("");
-    setOutput("Default " + language + " code restored.");
-    setStatus("Reset");
-    setExecutionTime(null);
-  };
-
-  const handleRun = () => {
+  const runCode = () => {
     if (!code.trim()) {
-      setOutput("Please write some code before running.");
-      setStatus("Error");
+      setOutput("Please write some code before clicking Run.");
+      setStatus("Empty code");
       setExecutionTime(null);
       return;
     }
 
     setOutput(
-      "Code validation successful!\n\nLanguage: " +
-      language.toUpperCase() +
-      "\nYour code is ready for backend execution."
+      "Code validation successful!\n\nBackend execution is not connected yet.\nYour code is ready for backend integration."
     );
     setStatus("Validated");
     setExecutionTime(null);
   };
 
-  const handleClear = () => {
-    setCode("");
-    setSelectedTemplate("");
-    setOutput("Editor cleared.");
-    setStatus("Ready");
+  const clearCode = () => {
+    if (!window.confirm("Are you sure you want to clear the current code?")) {
+      return;
+    }
+    updateCode("");
+    setOutput("Editor cleared successfully.");
+    setStatus("Cleared");
     setExecutionTime(null);
   };
 
-  const handleClearOutput = () => {
-    setOutput("");
+  const resetAll = () => {
+    if (!window.confirm("Reset all languages, history and editor settings?")) {
+      return;
+    }
+
+    setCodes(defaultCodes);
+    setLanguage("python");
+    setOutput("Dashboard has been reset to default.");
     setStatus("Ready");
     setExecutionTime(null);
+    setHistory([]);
+    setFontSize(14);
+    setWordWrap("on");
+    setMinimap(false);
+    setTheme("vs-dark");
   };
 
-  const handleSave = () => {
-    localStorage.setItem("polyglotmesh-" + language, code);
+  const saveCode = () => {
+    if (!code.trim()) {
+      setOutput("Nothing to save. Please write some code first.");
+      return;
+    }
 
-    const newEntry = {
+    localStorage.setItem(`saved_${language}`, code);
+
+    const entry = {
       id: Date.now(),
       language,
       code,
-      savedAt: new Date().toLocaleString()
+      date: new Date().toLocaleString()
     };
 
-    setHistory((previous) => [newEntry, ...previous].slice(0, 5));
-
-    setOutput("Code saved successfully and added to Recent Code History.");
+    setHistory((previous) => [entry, ...previous].slice(0, 5));
+    setOutput(`${languageNames[language]} code saved successfully.`);
     setStatus("Saved");
   };
 
-  const handleLoad = () => {
-    const savedCode = localStorage.getItem("polyglotmesh-" + language);
+  const loadCode = () => {
+    const saved = localStorage.getItem(`saved_${language}`);
 
-    if (savedCode !== null) {
-      setCode(savedCode);
-      setSelectedTemplate("");
-      setOutput("Saved " + language + " code loaded successfully.");
-      setStatus("Loaded");
-    } else {
-      setOutput("No saved code found for " + language + ".");
-      setStatus("Not Found");
+    if (saved === null) {
+      setOutput(`No saved ${languageNames[language]} code found.`);
+      return;
     }
+
+    updateCode(saved);
+    setOutput("Saved code loaded successfully.");
+    setStatus("Loaded");
+  };
+
+  const copyCode = async () => {
+    if (!code.trim()) {
+      setOutput("There is no code to copy.");
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(code);
+      setOutput("Code copied to clipboard successfully.");
+      setStatus("Copied");
+    } catch {
+      setOutput("Clipboard access failed. Please copy the code manually.");
+      setStatus("Copy failed");
+    }
+  };
+
+  const downloadCode = () => {
+    if (!code.trim()) {
+      setOutput("There is no code to download.");
+      return;
+    }
+
+    const blob = new Blob([code], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = language === "java" ? "Main.java" : `polyglotmesh.${extensions[language]}`;
+    link.click();
+
+    URL.revokeObjectURL(url);
+    setOutput("Code file downloaded successfully.");
+    setStatus("Downloaded");
+  };
+
+  const importFile = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const extension = file.name.split(".").pop().toLowerCase();
+    const languageMap = {
+      py: "python",
+      js: "javascript",
+      java: "java"
+    };
+
+    const detectedLanguage = languageMap[extension];
+
+    if (!detectedLanguage) {
+      setOutput("Unsupported file. Please select a .py, .js or .java file.");
+      event.target.value = "";
+      return;
+    }
+
+    try {
+      const content = await file.text();
+      setLanguage(detectedLanguage);
+      setCodes((previous) => ({
+        ...previous,
+        [detectedLanguage]: content
+      }));
+      setOutput(`${file.name} imported successfully.`);
+      setStatus("Imported");
+    } catch {
+      setOutput("Unable to read the selected file.");
+      setStatus("Import failed");
+    }
+
+    event.target.value = "";
   };
 
   const restoreHistory = (entry) => {
@@ -233,210 +225,121 @@ function App() {
       ...previous,
       [entry.language]: entry.code
     }));
-    setSelectedTemplate("");
-    setOutput("Previous " + entry.language + " version restored.");
-    setStatus("History Restored");
-    setExecutionTime(null);
+    setOutput("Previous code restored successfully.");
+    setStatus("Restored");
   };
 
   const deleteHistory = (id) => {
-    setHistory((previous) =>
-      previous.filter((entry) => entry.id !== id)
-    );
-    setOutput("History entry deleted.");
+    setHistory((previous) => previous.filter((item) => item.id !== id));
+  };
+
+  const clearOutput = () => {
+    setOutput("");
     setStatus("Ready");
-  };
-
-  // Download the current program as a source-code file
-  const handleDownload = () => {
-    if (!code.trim()) {
-      setOutput("There is no code to download. Please write some code first.");
-      setStatus("Error");
-      return;
-    }
-
-    const extensions = {
-      python: "py",
-      javascript: "js",
-      java: "java"
-    };
-
-    const fileName =
-      language === "java"
-        ? "Main.java"
-        : "polyglotmesh_script." + extensions[language];
-
-    const blob = new Blob([code], {
-      type: "text/plain;charset=utf-8"
-    });
-
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = fileName;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-
-    URL.revokeObjectURL(url);
-
-    setOutput("Your code has been downloaded as " + fileName);
-    setStatus("Downloaded");
-  };
-
-  // Copy the current program to the clipboard
-  const handleCopy = async () => {
-    if (!code.trim()) {
-      setOutput("There is no code to copy.");
-      setStatus("Error");
-      return;
-    }
-
-    try {
-      await navigator.clipboard.writeText(code);
-      setOutput("Code copied to clipboard successfully!");
-      setStatus("Copied");
-    } catch {
-      setOutput(
-        "Unable to copy automatically. Please select and copy the code manually."
-      );
-      setStatus("Copy Failed");
-    }
-  };
-
-  const resetSettings = () => {
-    setFontSize(14);
-    setWordWrap("on");
-    setMinimap(false);
-    setTheme("vs-dark");
-    setOutput("Editor settings have been reset.");
-    setStatus("Ready");
+    setExecutionTime(null);
   };
 
   useEffect(() => {
-    const handleKeyboard = (event) => {
+    const handleShortcuts = (event) => {
       if (event.ctrlKey && event.key === "Enter") {
         event.preventDefault();
-        handleRun();
+        runCode();
       }
 
       if (event.ctrlKey && event.key.toLowerCase() === "s") {
         event.preventDefault();
-        handleSave();
+        saveCode();
       }
 
-      if (
-        event.ctrlKey &&
-        event.shiftKey &&
-        event.key.toLowerCase() === "l"
-      ) {
+      if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === "l") {
         event.preventDefault();
-        handleLoad();
+        loadCode();
       }
     };
 
-    window.addEventListener("keydown", handleKeyboard);
-
-    return () => {
-      window.removeEventListener("keydown", handleKeyboard);
-    };
+    window.addEventListener("keydown", handleShortcuts);
+    return () => window.removeEventListener("keydown", handleShortcuts);
   });
 
   return (
-    <div className="app-container">
-      <header className="app-header">
-        <div className="brand">
-          <div className="brand-icon">PM</div>
-          <div>
-            <h1>PolyglotMesh</h1>
-            <p>Multi-Language Runtime Sandbox</p>
-          </div>
+    <div className={`app ${theme === "light" ? "light-theme" : ""}`}>
+      <header className="top-header">
+        <div>
+          <h1>PolyglotMesh</h1>
+          <p>Multi-Language Runtime Sandbox</p>
         </div>
-
-        <div className="header-status">
-          <span className="status-dot"></span>
-          Frontend Ready
+        <div className="header-right">
+          <span className="system-status">● Frontend Ready</span>
+          <button className="theme-button" onClick={() =>
+            setTheme(theme === "vs-dark" ? "light" : "vs-dark")
+          }>
+            {theme === "vs-dark" ? "☀ Light Mode" : "☾ Dark Mode"}
+          </button>
         </div>
       </header>
 
-      <main className="main-content">
+      <main className="dashboard">
         <section className="welcome-section">
-          <p className="eyebrow">ONLINE CODE PLAYGROUND</p>
-          <h2>Write. Run. Experiment.</h2>
-          <p>
-            A simple workspace to write and manage code
-            in multiple programming languages.
-          </p>
+          <div>
+            <h2>Online Code Editor</h2>
+            <p>Write, manage and organize code in multiple programming languages.</p>
+          </div>
+          <span className="language-indicator">
+            Selected: {languageNames[language]}
+          </span>
         </section>
 
-        <section className="workspace">
-          <div className="workspace-heading">
-            <div>
-              <h2>Code Editor</h2>
-              <p>Select a language and start coding.</p>
-            </div>
-            <span className="editor-label">MONACO EDITOR</span>
-          </div>
-
+        <section className="editor-card">
           <div className="language-tabs">
-            {["python", "javascript", "java"].map((item) => (
+            {Object.keys(languageNames).map((key) => (
               <button
-                key={item}
-                className={
-                  language === item
-                    ? "language-tab active"
-                    : "language-tab"
-                }
-                onClick={() => {
-                  setLanguage(item);
-                  setSelectedTemplate("");
-                }}
+                key={key}
+                className={language === key ? "active-tab" : ""}
+                onClick={() => setLanguage(key)}
               >
-                {item === "javascript"
-                  ? "JavaScript"
-                  : item.charAt(0).toUpperCase() + item.slice(1)}
+                {languageNames[key]}
               </button>
             ))}
           </div>
 
-          <div className="settings-bar">
-            <div className="setting-group">
-              <label htmlFor="theme">Theme</label>
-              <select
-                id="theme"
-                value={theme}
-                onChange={(e) => setTheme(e.target.value)}
-              >
-                <option value="vs-dark">Dark</option>
-                <option value="light">Light</option>
-              </select>
+          <div className="toolbar">
+            <div className="toolbar-left">
+              <button className="run-button" onClick={runCode}>▶ Run</button>
+              <button onClick={clearCode}>Clear</button>
+              <button onClick={saveCode}>Save</button>
+              <button onClick={loadCode}>Load</button>
             </div>
+            <div className="toolbar-right">
+              <label className="import-button">
+                Import File
+                <input
+                  type="file"
+                  accept=".py,.js,.java"
+                  onChange={importFile}
+                />
+              </label>
+              <button onClick={copyCode}>Copy</button>
+              <button onClick={downloadCode}>Download</button>
+            </div>
+          </div>
 
-            <div className="setting-group">
-              <label htmlFor="fontSize">Font Size</label>
-              <select
-                id="fontSize"
-                value={fontSize}
-                onChange={(e) => setFontSize(Number(e.target.value))}
-              >
+          <div className="settings-bar">
+            <label>
+              Font size
+              <select value={fontSize} onChange={(e) => setFontSize(Number(e.target.value))}>
                 {[12, 14, 16, 18, 20].map((size) => (
                   <option key={size} value={size}>{size}px</option>
                 ))}
               </select>
-            </div>
+            </label>
 
-            <div className="setting-group">
-              <label htmlFor="wordWrap">Word Wrap</label>
-              <select
-                id="wordWrap"
-                value={wordWrap}
-                onChange={(e) => setWordWrap(e.target.value)}
-              >
+            <label>
+              Word Wrap
+              <select value={wordWrap} onChange={(e) => setWordWrap(e.target.value)}>
                 <option value="on">On</option>
                 <option value="off">Off</option>
               </select>
-            </div>
+            </label>
 
             <label className="checkbox-setting">
               <input
@@ -447,132 +350,33 @@ function App() {
               Minimap
             </label>
 
-            <button className="reset-button" onClick={resetSettings}>
-              Reset Settings
-            </button>
-          </div>
-
-          <div className="template-bar">
-            <div className="template-info">
-              <strong>Code Templates</strong>
-              <span>Choose a ready-made example</span>
-            </div>
-
-            <select
-              className="template-select"
-              value={selectedTemplate}
-              onChange={(e) => handleTemplateChange(e.target.value)}
-            >
-              <option value="">Select a template</option>
-              {Object.keys(templates[language]).map((name) => (
-                <option key={name} value={name}>{name}</option>
-              ))}
-            </select>
-
-            <button className="reset-code-button" onClick={handleResetCode}>
-              ↺ Reset Code
-            </button>
+            <button className="reset-button" onClick={resetAll}>Reset All</button>
           </div>
 
           <CodeEditor
             language={language}
             code={code}
-            setCode={setCode}
+            setCode={updateCode}
             fontSize={fontSize}
             wordWrap={wordWrap}
             minimap={minimap}
             theme={theme}
           />
 
-          <div className="editor-info">
-            <span>Language: {language}</span>
-            <span>Lines: {lineCount}</span>
-            <span>Characters: {characterCount}</span>
-          </div>
-
-          <div className="action-buttons">
-            <button className="run-button" onClick={handleRun}>
-              ▶ Run Code
-            </button>
-            <button className="save-button" onClick={handleSave}>
-              Save Code
-            </button>
-            <button className="load-button" onClick={handleLoad}>
-              Load Code
-            </button>
-            <button className="clear-button" onClick={handleClear}>
-              Clear Editor
-            </button>
-          </div>
-
-          <div className="file-actions">
-            <button className="download-button" onClick={handleDownload}>
-              ↓ Download Code
-            </button>
-            <button className="copy-button" onClick={handleCopy}>
-              Copy Code
-            </button>
+          <div className="editor-footer">
+            <span>Lines: {code.split("\n").length}</span>
+            <span>Characters: {code.length}</span>
+            <span>{languageNames[language]}</span>
           </div>
         </section>
 
-        <section className="history-section">
-          <div className="history-heading">
+        <section className="console-card">
+          <div className="section-heading">
             <div>
-              <h2>Recent Code History</h2>
-              <p>Your last 5 saved programs</p>
+              <h3>Output Console</h3>
+              <p>Validation messages and program status</p>
             </div>
-            <span className="history-count">{history.length} / 5</span>
-          </div>
-
-          {history.length === 0 ? (
-            <div className="empty-history">
-              <p>No saved history yet.</p>
-              <span>Click Save Code to add your first entry.</span>
-            </div>
-          ) : (
-            <div className="history-list">
-              {history.map((entry) => (
-                <div className="history-item" key={entry.id}>
-                  <div className="history-details">
-                    <strong>
-                      {entry.language.charAt(0).toUpperCase() +
-                        entry.language.slice(1)} Program
-                    </strong>
-                    <span>{entry.savedAt}</span>
-                  </div>
-
-                  <div className="history-actions">
-                    <button
-                      className="restore-button"
-                      onClick={() => restoreHistory(entry)}
-                    >
-                      Restore
-                    </button>
-                    <button
-                      className="delete-history-button"
-                      onClick={() => deleteHistory(entry.id)}
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-
-        <section className="output-section">
-          <div className="output-heading">
-            <div>
-              <h2>Output Console</h2>
-              <p>Program messages and validation results appear here.</p>
-            </div>
-            <button
-              className="clear-output-button"
-              onClick={handleClearOutput}
-            >
-              Clear Output
-            </button>
+            <button onClick={clearOutput}>Clear Output</button>
           </div>
 
           <OutputConsole
@@ -582,21 +386,43 @@ function App() {
           />
         </section>
 
-        <section className="shortcuts-section">
-          <h3>Keyboard Shortcuts</h3>
-          <div className="shortcut-list">
-            <span><kbd>Ctrl</kbd> + <kbd>Enter</kbd> Run validation</span>
-            <span><kbd>Ctrl</kbd> + <kbd>S</kbd> Save code</span>
-            <span>
-              <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> Load code
-            </span>
+        <section className="history-card">
+          <div className="section-heading">
+            <div>
+              <h3>Recent Code History</h3>
+              <p>Your five most recent saved code versions</p>
+            </div>
+            <span>{history.length}/5 saved</span>
           </div>
+
+          {history.length === 0 ? (
+            <p className="empty-history">No saved history yet. Save some code to see it here.</p>
+          ) : (
+            history.map((entry) => (
+              <div className="history-item" key={entry.id}>
+                <div>
+                  <strong>{languageNames[entry.language]}</strong>
+                  <small>{entry.date}</small>
+                </div>
+                <div className="history-actions">
+                  <button onClick={() => restoreHistory(entry)}>Restore</button>
+                  <button onClick={() => deleteHistory(entry.id)}>Delete</button>
+                </div>
+              </div>
+            ))
+          )}
+        </section>
+
+        <section className="shortcuts-card">
+          <h3>Keyboard Shortcuts</h3>
+          <p><kbd>Ctrl</kbd> + <kbd>Enter</kbd> — Validate Code</p>
+          <p><kbd>Ctrl</kbd> + <kbd>S</kbd> — Save Code</p>
+          <p><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> — Load Code</p>
         </section>
       </main>
 
       <footer className="app-footer">
-        <p>PolyglotMesh | Multi-Language Runtime Sandbox</p>
-        <span>Frontend Development</span>
+        PolyglotMesh · Multi-Language Runtime Sandbox · Frontend Dashboard
       </footer>
     </div>
   );

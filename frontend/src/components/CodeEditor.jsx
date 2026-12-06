@@ -19,13 +19,14 @@ function CodeEditor({
         onChange={(value) => setCode(value || "")}
         options={{
           minimap: { enabled: minimap },
-          fontSize: fontSize,
+          fontSize,
           automaticLayout: true,
-          wordWrap: wordWrap,
+          wordWrap,
           scrollBeyondLastLine: false,
           tabSize: 4,
           formatOnPaste: true,
-          formatOnType: true
+          formatOnType: true,
+          padding: { top: 15 }
         }}
       />
     </div>
