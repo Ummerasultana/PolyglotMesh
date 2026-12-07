@@ -1,3 +1,4 @@
+
 package com.PolyglotMesh.service;
 
 import com.PolyglotMesh.dto.ExecutionResponse;
@@ -32,7 +33,27 @@ public class SavedScriptExecutionService {
                         new RuntimeException("Script not found with id: " + id));
 
         String language = script.getLanguage();
+        String code = script.getCode();
 
+        // Validate the saved script language
+        if (language == null || language.isBlank()) {
+            return new ExecutionResponse(
+                    null,
+                    "Script language is missing.",
+                    0
+            );
+        }
+
+        // Validate the saved script code
+        if (code == null || code.isBlank()) {
+            return new ExecutionResponse(
+                    null,
+                    "Script code is empty. Please add code before executing.",
+                    0
+            );
+        }
+
+        // Check whether the requested language is supported
         if (!languageValidationService.isSupported(language)) {
             return new ExecutionResponse(
                     null,
@@ -41,12 +62,13 @@ public class SavedScriptExecutionService {
             );
         }
 
+        // Execute using the corresponding language service
         if (language.equalsIgnoreCase("javascript")) {
-            return javaScriptService.executeJavaScript(script.getCode());
+            return javaScriptService.executeJavaScript(code);
         }
 
         if (language.equalsIgnoreCase("python")) {
-            return pythonService.executePython(script.getCode());
+            return pythonService.executePython(code);
         }
 
         return new ExecutionResponse(
