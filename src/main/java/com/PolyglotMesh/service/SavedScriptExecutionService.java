@@ -43,6 +43,8 @@ public class SavedScriptExecutionService {
                     0
             );
         }
+        // Remove unnecessary spaces before validating the language
+        language = language.trim();
 
         // Validate the saved script code
         if (code == null || code.isBlank()) {
